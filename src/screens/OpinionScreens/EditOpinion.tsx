@@ -178,7 +178,6 @@ const EditOpinion = () => {
             );
 
             if (response?.success) {
-                Toast.show({ type: 'success', text1: 'Post updated successfully' });
                 navigation.goBack();
             } else {
                 throw new Error(response?.message || 'Failed to update post');

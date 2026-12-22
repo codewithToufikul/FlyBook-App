@@ -7,12 +7,10 @@
         </trust-anchors>
     </base-config>
 
-    <!-- Allow HTTP only for localhost, Emulator and Current Local IP -->
+    <!-- Allow HTTP only for local development (Metro bundler / local testing) -->
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="true">localhost</domain>
         <domain includeSubdomains="true">10.0.2.2</domain>
-        <domain includeSubdomains="true">192.168.100.52</domain>
-        <domain includeSubdomains="true">api.flybook.com.bd</domain>
     </domain-config>
 
     <!-- Debug certificates -->

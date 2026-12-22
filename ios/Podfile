@@ -43,11 +43,15 @@ target 'FlyBook' do
     # Custom post-install configurations to resolve compilation issues
     installer.pods_project.targets.each do |target|
       target.build_configurations.each do |config|
+        # Fix iOS deployment target warnings/errors (e.g. pods targeting iOS 9.0/12.0/13.4)
+        if config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 15.1
+          config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1'
+        end
+
         # 1. Allow non-modular includes in framework modules (fixes PromisesObjC errors with static linkage)
         config.build_settings['CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES'] = 'YES'
 
-        # 2. Fix Xcode 26 (iOS 26 SDK) compatibility — disable warnings-as-errors for all pods
-        # Xcode 26 Clang flags some patterns as return-type errors that older SDK didn't catch
+        # 2. Fix Xcode compatibility — disable warnings-as-errors for all pods
         config.build_settings['GCC_TREAT_WARNINGS_AS_ERRORS'] = 'NO'
         config.build_settings['SWIFT_TREAT_WARNINGS_AS_ERRORS'] = 'NO'
 

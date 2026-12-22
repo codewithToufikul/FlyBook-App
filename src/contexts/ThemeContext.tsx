@@ -19,37 +19,36 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const [themeMode, setThemeMode] = useState<ThemeMode>('dark');
 
     useEffect(() => {
-        setColorScheme('dark');
+        loadTheme();
     }, []);
 
     const loadTheme = async () => {
         try {
-            // Always enforce dark
-            setColorScheme('dark');
-            setThemeMode('dark');
+            const savedTheme = await AsyncStorage.getItem(THEME_STORAGE_KEY) as ThemeMode | null;
+            const initialMode = savedTheme || 'dark'; // Default is 'dark'
+            setThemeMode(initialMode);
+            setColorScheme(initialMode === 'system' ? 'dark' : initialMode);
         } catch (error) {
             console.error('Error loading theme:', error);
+            setThemeMode('dark');
+            setColorScheme('dark');
         }
-    };
-
-    const applyTheme = (mode: ThemeMode) => {
-        setColorScheme('dark');
     };
 
     const setTheme = async (mode: ThemeMode) => {
         try {
-            setThemeMode('dark');
-            setColorScheme('dark');
-            await AsyncStorage.setItem(THEME_STORAGE_KEY, 'dark');
+            setThemeMode(mode);
+            setColorScheme(mode === 'system' ? 'dark' : mode);
+            await AsyncStorage.setItem(THEME_STORAGE_KEY, mode);
         } catch (error) {
             console.error('Error saving theme:', error);
         }
     };
 
-    const isDark = true;
+    const isDark = colorScheme === 'dark';
 
     return (
-        <ThemeContext.Provider value={{ theme: 'dark', setTheme, isDark }}>
+        <ThemeContext.Provider value={{ theme: themeMode, setTheme, isDark }}>
             {children}
         </ThemeContext.Provider>
     );

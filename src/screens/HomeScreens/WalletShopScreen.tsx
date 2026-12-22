@@ -88,6 +88,22 @@ const WalletShopScreen = () => {
     });
 
     const [selectorVisible, setSelectorVisible] = useState(false);
+    const [feedModalVisible, setFeedModalVisible] = useState(false);
+    const [shopFeedPosts, setShopFeedPosts] = useState<any[]>([]);
+    const [feedLoading, setFeedLoading] = useState(false);
+
+    const openShopFeed = async () => {
+        setFeedModalVisible(true);
+        setFeedLoading(true);
+        try {
+            const res = await get<{ success: boolean; data: any[] }>('/api/shops/posts/feed');
+            if (res.success) setShopFeedPosts(res.data || []);
+        } catch (err) {
+            console.error('Shop feed error:', err);
+        } finally {
+            setFeedLoading(false);
+        }
+    };
     const [activeLevel, setActiveLevel] = useState('Division');
 
     // Advanced features states
@@ -836,35 +852,6 @@ const WalletShopScreen = () => {
 
     return (
         <View style={[styles.container, isDark && { backgroundColor: '#0F172A' }]}>
-            <LinearGradient
-                colors={isDark ? ['#1E293B', '#0F172A'] : ['#4F46E5', '#6366F1']}
-                style={styles.headerPremium}
-            >
-                <View style={styles.header}>
-                    <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtnPremium}>
-                        <Ionicons name="arrow-back" size={24} color="#FFF" />
-                    </TouchableOpacity>
-                    <View style={styles.headerTitleContainer}>
-                        <Text style={styles.premiumTitle}>Partner Shops</Text>
-                        <View style={styles.pointsBadgeDisplay}>
-                            <Ionicons name="gift" size={14} color="#FBBF24" />
-                            <Text style={styles.pointsValueText}>{Number(user?.flyWallet || 0).toFixed(2)} PTS</Text>
-                        </View>
-                    </View>
-                    <View style={styles.headerRightPremium}>
-                        <TouchableOpacity onPress={() => setPointTransferModalVisible(true)} style={styles.headerActionBtn}>
-                            <Ionicons name="send" size={20} color="#FFF" />
-                        </TouchableOpacity>
-                        <TouchableOpacity onPress={() => setSelectorVisible(true)} style={styles.headerActionBtn}>
-                            <Ionicons name="options" size={22} color="#FFF" />
-                        </TouchableOpacity>
-                        <TouchableOpacity onPress={() => setMenuVisible(true)} style={styles.headerActionBtn}>
-                            <Ionicons name="ellipsis-vertical" size={22} color="#FFF" />
-                        </TouchableOpacity>
-                    </View>
-                </View>
-            </LinearGradient>
-
             <View style={styles.mapContainer}>
                 <MapView
                     ref={mapRef}
@@ -931,6 +918,39 @@ const WalletShopScreen = () => {
                 <Toast />
             </View>
 
+            <View style={styles.headerPremium}>
+                <LinearGradient
+                    colors={isDark ? ['#1E293B', '#0F172A'] : ['#4F46E5', '#6366F1']}
+                    style={[StyleSheet.absoluteFill, { borderBottomLeftRadius: 30, borderBottomRightRadius: 30 }]}
+                />
+                <View style={styles.header}>
+                    <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtnPremium}>
+                        <Ionicons name="arrow-back" size={24} color="#FFF" />
+                    </TouchableOpacity>
+                    <View style={styles.headerTitleContainer}>
+                        <Text style={styles.premiumTitle}>Partner Shops</Text>
+                        <View style={styles.pointsBadgeDisplay}>
+                            <Ionicons name="gift" size={14} color="#FBBF24" />
+                            <Text style={styles.pointsValueText}>{Number(user?.flyWallet || 0).toFixed(2)} PTS</Text>
+                        </View>
+                    </View>
+                    <View style={styles.headerRightPremium}>
+                        <TouchableOpacity onPress={openShopFeed} style={styles.headerActionBtn}>
+                            <Ionicons name="megaphone-outline" size={20} color="#FFF" />
+                        </TouchableOpacity>
+                        <TouchableOpacity onPress={() => setPointTransferModalVisible(true)} style={styles.headerActionBtn}>
+                            <Ionicons name="send" size={20} color="#FFF" />
+                        </TouchableOpacity>
+                        <TouchableOpacity onPress={() => setSelectorVisible(true)} style={styles.headerActionBtn}>
+                            <Ionicons name="options" size={22} color="#FFF" />
+                        </TouchableOpacity>
+                        <TouchableOpacity onPress={() => setMenuVisible(true)} style={styles.headerActionBtn}>
+                            <Ionicons name="ellipsis-vertical" size={22} color="#FFF" />
+                        </TouchableOpacity>
+                    </View>
+                </View>
+            </View>
+
             <View style={[styles.resultsPanel, isDark && { backgroundColor: '#1E293B' }, isMinimizedList && { height: 100, paddingBottom: 0 }]}>
                 <TouchableOpacity
                     activeOpacity={0.8}
@@ -946,10 +966,10 @@ const WalletShopScreen = () => {
                         </Text>
                     </View>
                     <View style={[styles.resultsToggleIcon, isDark && { backgroundColor: '#334155' }]}>
-                        <Ionicons 
-                            name={isMinimizedList ? "chevron-up" : "chevron-down"} 
-                            size={20} 
-                            color={isDark ? '#FFF' : '#4F46E5'} 
+                        <Ionicons
+                            name={isMinimizedList ? "chevron-up" : "chevron-down"}
+                            size={20}
+                            color={isDark ? '#FFF' : '#4F46E5'}
                         />
                     </View>
                 </TouchableOpacity>
@@ -1017,6 +1037,132 @@ const WalletShopScreen = () => {
                     ))}
                 </ScrollView>
             </View>
+
+            {/* Wallet Shop Offers & Posts Feed Modal */}
+            <Modal
+                visible={feedModalVisible}
+                animationType="slide"
+                transparent={false}
+                onRequestClose={() => setFeedModalVisible(false)}
+            >
+                <View style={{ flex: 1, backgroundColor: isDark ? '#0F172A' : '#F8FAFC', paddingTop: 48 }}>
+                    <View style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        paddingHorizontal: 16,
+                        paddingBottom: 14,
+                        borderBottomWidth: 1,
+                        borderBottomColor: isDark ? '#1E293B' : '#E2E8F0',
+                        backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                    }}>
+                        <View>
+                            <Text style={{ fontSize: 18, fontWeight: '800', color: isDark ? '#F8FAFC' : '#0F172A' }}>
+                                Wallet Shop Posts &amp; Offers
+                            </Text>
+                            <Text style={{ fontSize: 12, color: '#64748B' }}>
+                                বিজ্ঞাপনের মতো সরাসরি শপ মালিককে মেসেজ দিন
+                            </Text>
+                        </View>
+                        <TouchableOpacity onPress={() => setFeedModalVisible(false)} style={{ padding: 6 }}>
+                            <Ionicons name="close" size={24} color={isDark ? '#F8FAFC' : '#1E293B'} />
+                        </TouchableOpacity>
+                    </View>
+
+                    {feedLoading ? (
+                        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+                            <ActivityIndicator size="large" color="#0D9488" />
+                        </View>
+                    ) : shopFeedPosts.length === 0 ? (
+                        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }}>
+                            <Ionicons name="megaphone-outline" size={48} color="#94A3B8" />
+                            <Text style={{ color: '#64748B', marginTop: 10, fontSize: 14 }}>
+                                এখনো কোনো ওয়ালেট শপের পোস্ট নেই।
+                            </Text>
+                        </View>
+                    ) : (
+                        <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}>
+                            {shopFeedPosts.map((fp) => (
+                                <View
+                                    key={fp._id}
+                                    style={{
+                                        backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
+                                        borderRadius: 18,
+                                        padding: 14,
+                                        borderWidth: 1,
+                                        borderColor: isDark ? '#334155' : '#E2E8F0',
+                                    }}
+                                >
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+                                        <Image
+                                            source={{ uri: fp.shopImage || fp.ownerProfileImage }}
+                                            style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#E2E8F0' }}
+                                        />
+                                        <View style={{ flex: 1 }}>
+                                            <Text style={{ fontSize: 15, fontWeight: '800', color: isDark ? '#F8FAFC' : '#0F172A' }}>
+                                                {fp.shopName}
+                                            </Text>
+                                            <Text style={{ fontSize: 11, color: '#0D9488', fontWeight: '700' }}>
+                                                {fp.shopCategory || 'Wallet Shop'} • Up to {fp.paymentPercentage || 0}% OFF
+                                            </Text>
+                                        </View>
+                                    </View>
+
+                                    {fp.content ? (
+                                        <Text style={{ fontSize: 14, color: isDark ? '#CBD5E1' : '#334155', lineHeight: 20, marginBottom: 10 }}>
+                                            {fp.content}
+                                        </Text>
+                                    ) : null}
+
+                                    {fp.images?.length > 0 && (
+                                        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
+                                            {fp.images.map((img: string, idx: number) => (
+                                                <Image
+                                                    key={idx}
+                                                    source={{ uri: img }}
+                                                    style={{ width: width * 0.72, height: 180, borderRadius: 12, marginRight: 8 }}
+                                                />
+                                            ))}
+                                        </ScrollView>
+                                    )}
+
+                                    <TouchableOpacity
+                                        onPress={() => {
+                                            setFeedModalVisible(false);
+                                            if (!fp.ownerId) return;
+                                            (navigation.navigate as any)('ChatRoom', {
+                                                chatUser: {
+                                                    _id: fp.ownerId,
+                                                    name: fp.ownerName || fp.shopName,
+                                                    profileImage: fp.shopImage || fp.ownerProfileImage,
+                                                    isOnline: false,
+                                                },
+                                                initialMessage: fp.content
+                                                    ? `হ্যালো ${fp.shopName}, আপনার "${fp.content.slice(0, 60)}" অফারটি সম্পর্কে জানতে চাচ্ছি।`
+                                                    : `হ্যালো ${fp.shopName}, আপনার শপ সম্পর্কে জানতে চাচ্ছি।`,
+                                            });
+                                        }}
+                                        style={{
+                                            backgroundColor: '#0D9488',
+                                            borderRadius: 12,
+                                            paddingVertical: 11,
+                                            flexDirection: 'row',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            gap: 8,
+                                        }}
+                                    >
+                                        <Ionicons name="chatbubble-ellipses" size={16} color="#FFF" />
+                                        <Text style={{ color: '#FFF', fontWeight: '800', fontSize: 13 }}>
+                                            Send Message
+                                        </Text>
+                                    </TouchableOpacity>
+                                </View>
+                            ))}
+                        </ScrollView>
+                    )}
+                </View>
+            </Modal>
         </View >
     );
 };
@@ -1080,6 +1226,8 @@ const styles = StyleSheet.create({
     },
     mapContainer: {
         flex: 1,
+        position: 'relative',
+        zIndex: 1,
     },
     map: {
         ...StyleSheet.absoluteFillObject,
@@ -1114,6 +1262,7 @@ const styles = StyleSheet.create({
         bottom: 0,
         left: 0,
         right: 0,
+        zIndex: 99,
         backgroundColor: '#FFF',
         borderTopLeftRadius: 35,
         borderTopRightRadius: 35,
@@ -1187,20 +1336,24 @@ const styles = StyleSheet.create({
         left: 0,
         right: 0,
         height: 60,
-        justifyContent: 'flex-end',
-        padding: 12,
+        justifyContent: 'center',
+        paddingHorizontal: 12,
+        zIndex: 2,
     },
     shopCardBenefit: {
         backgroundColor: '#10B981',
-        paddingHorizontal: 8,
-        paddingVertical: 4,
+        paddingHorizontal: 10,
+        paddingVertical: 5,
         borderRadius: 8,
         alignSelf: 'flex-start',
+        justifyContent: 'center',
+        alignItems: 'center',
     },
     shopCardBenefitText: {
         color: '#FFF',
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: 'bold',
+        lineHeight: 16,
     },
     shopCardInfo: {
         padding: 15,
@@ -1556,6 +1709,7 @@ const styles = StyleSheet.create({
         top: 0,
         left: 0,
         right: 0,
+        height: Platform.OS === 'ios' ? 110 : 90,
         zIndex: 100,
         paddingTop: Platform.OS === 'ios' ? 50 : 40,
         paddingBottom: 20,

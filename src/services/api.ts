@@ -27,10 +27,13 @@ const PRODUCTION_URL = 'https://api.flybook.com.bd';
 const USE_LOCAL = true;
 
 // ─── Local Server URL ─────────────────────────────────────────────────
-// Emulator (AVD)   → USE: http://10.0.2.2:3000
-// Physical Device  → USE: http://192.168.0.162:3000  (Mac IP, same WiFi)
+// Android Emulator → http://10.0.2.2:3000 (সবচেয়ে নির্ভরযোগ্য, IP বদলালেও কাজ করে)
+// Physical Device  → http://192.168.0.197:3000 (Mac এর বর্তমান WiFi IP)
 // ───────────────────────────────────────────────────────────────────────
-const LOCAL_URL = 'http://10.0.2.2:3000'; // ← Physical Device (iPhone) এবং Emulator এ কাজ করে
+const LOCAL_URL =
+  Platform.OS === 'android'
+    ? 'http://10.0.2.2:3000'
+    : 'http://192.168.0.197:3000';
 
 export const BASE_URL = USE_LOCAL ? LOCAL_URL : PRODUCTION_URL;
 

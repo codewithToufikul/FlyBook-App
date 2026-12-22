@@ -6,6 +6,7 @@ buildscript {
         targetSdkVersion = 36
         ndkVersion = "27.1.12297006"
         kotlinVersion = "2.1.20"
+        REACT_NATIVE_NODE_MODULES_DIR = "$rootDir/../node_modules/react-native"
     }
     repositories {
         google()
@@ -30,6 +31,11 @@ allprojects {
 
 // Inject 16 KB memory page size alignment for all native C++ subprojects (NDK r27)
 subprojects {
+    configurations.all {
+        resolutionStrategy {
+            force "androidx.annotation:annotation:1.7.0"
+        }
+    }
     pluginManager.withPlugin('com.android.application') {
         project.android {
             defaultConfig {

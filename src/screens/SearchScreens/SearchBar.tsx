@@ -19,6 +19,7 @@ import {
   clearSearchHistory,
   SearchHistoryItem,
 } from '../../utils/searchHistory';
+import { MINI_APPS, MiniAppItem, MiniAppCategory } from '../../utils/miniApps';
 
 const { width } = Dimensions.get('window');
 
@@ -45,6 +46,7 @@ const SearchBar = () => {
   const isFocused = useIsFocused();
   const [history, setHistory] = useState<SearchHistoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [miniAppCategory, setMiniAppCategory] = useState<'All' | MiniAppCategory>('All');
 
   useEffect(() => {
     if (isFocused) loadHistory();
@@ -70,6 +72,19 @@ const SearchBar = () => {
   const handleSearchClick = (query: string) => {
     navigation.navigate('SearchResult', { query });
   };
+
+  const openMiniApp = (app: MiniAppItem) => {
+    navigation.navigate('MiniAppWebView', {
+      url: app.url,
+      title: app.name,
+      color: app.color,
+    });
+  };
+
+  const filteredMiniApps =
+    miniAppCategory === 'All'
+      ? MINI_APPS
+      : MINI_APPS.filter((m) => m.category === miniAppCategory);
 
   const bg = isDark ? '#0f172a' : '#ffffff';
   const sectionBg = isDark ? '#1e293b' : '#f8fafc';
@@ -136,6 +151,96 @@ const SearchBar = () => {
                 activeOpacity={0.7}
               >
                 <Text style={[styles.tagText, { color: textPrimary }]}>{tag}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+
+        {/* WeChat-Style Mini-Apps & Games Hub */}
+        <View style={styles.filtersSection}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+            <View>
+              <Text style={[styles.sectionTitle, { color: textPrimary }]}>Mini-Apps &amp; Services</Text>
+              <Text style={{ fontSize: 12, color: textSecondary, marginTop: 2 }}>
+                পাঠাও, সহজ, ফুডপান্ডা, গেমস ও সব সার্ভিস এক জায়গায়
+              </Text>
+            </View>
+          </View>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 8, marginBottom: 14 }}
+          >
+            {(['All', 'Ride & Travel', 'Food & Grocery', 'Games', 'Shopping', 'Health & Edu', 'Govt & Utility'] as const).map(
+              (cat) => (
+                <TouchableOpacity
+                  key={cat}
+                  onPress={() => setMiniAppCategory(cat)}
+                  style={{
+                    paddingHorizontal: 12,
+                    paddingVertical: 6,
+                    borderRadius: 999,
+                    backgroundColor:
+                      miniAppCategory === cat
+                        ? '#0D9488'
+                        : isDark
+                        ? '#1e293b'
+                        : '#f1f5f9',
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      fontWeight: '700',
+                      color: miniAppCategory === cat ? '#fff' : textSecondary,
+                    }}
+                  >
+                    {cat}
+                  </Text>
+                </TouchableOpacity>
+              )
+            )}
+          </ScrollView>
+
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            {filteredMiniApps.map((app) => (
+              <TouchableOpacity
+                key={app.id}
+                onPress={() => openMiniApp(app)}
+                activeOpacity={0.8}
+                style={{
+                  width: cardW,
+                  padding: 12,
+                  borderRadius: 16,
+                  backgroundColor: isDark ? '#1e293b' : '#f8fafc',
+                  borderWidth: 1,
+                  borderColor: isDark ? '#334155' : '#e2e8f0',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 10,
+                }}
+              >
+                <View
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: 12,
+                    backgroundColor: app.color + '20',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Ionicons name={app.icon as any} size={20} color={app.color} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: textPrimary }} numberOfLines={1}>
+                    {app.name}
+                  </Text>
+                  <Text style={{ fontSize: 10, color: textSecondary }} numberOfLines={1}>
+                    {app.banglaName}
+                  </Text>
+                </View>
               </TouchableOpacity>
             ))}
           </View>

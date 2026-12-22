@@ -65,12 +65,6 @@ const HelpCenter = () => {
         });
     };
 
-    const handleWhatsAppPress = () => {
-        Linking.openURL('https://wa.me/8801401214109').catch(() => {
-            Alert.alert('Error', 'Could not open WhatsApp');
-        });
-    };
-
     return (
         <View className="flex-1 bg-gray-50" style={[isDark && { backgroundColor: '#0f172a' }]}>
             <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
@@ -190,21 +184,10 @@ const HelpCenter = () => {
 
                     <TouchableOpacity
                         onPress={handleEmailPress}
-                        className="bg-blue-500 py-4 rounded-2xl flex-row items-center justify-center mb-3"
+                        className="bg-blue-500 py-4 rounded-2xl flex-row items-center justify-center"
                     >
                         <Ionicons name="mail" size={20} color="#FFFFFF" />
                         <Text className="text-white font-bold text-base ml-2">Email: support@flybook.com.bd</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                        onPress={handleWhatsAppPress}
-                        className="bg-white py-4 rounded-2xl flex-row items-center justify-center border border-blue-100"
-                        style={[isDark && { backgroundColor: 'transparent', borderColor: '#334155' }]}
-                    >
-                        <Ionicons name="logo-whatsapp" size={20} color="#10b981" />
-                        <Text className="text-gray-700 font-bold text-base ml-2" style={[isDark && { color: '#f8fafc' }]}>
-                            WhatsApp: +880 1401-214109
-                        </Text>
                     </TouchableOpacity>
                 </View>
             </ScrollView>

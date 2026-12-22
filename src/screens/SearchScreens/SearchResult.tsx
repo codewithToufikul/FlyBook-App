@@ -16,6 +16,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { get } from '../../services/api';
 import { useTheme } from '../../contexts/ThemeContext';
 import { openLink, openPdfLink } from '../../utils/openLink';
+import { matchMiniApps, MiniAppItem } from '../../utils/miniApps';
 
 const { width } = Dimensions.get('window');
 
@@ -61,7 +62,12 @@ const SearchResult = () => {
   const [searchData, setSearchData] = useState<SearchData | null>(null);
   const [activeTab, setActiveTab] = useState('All');
 
-  const tabs = ['All', 'People', 'Opinions', 'Blogs', 'Web'];
+  const tabs = ['All', 'Services', 'People', 'Opinions', 'Blogs', 'Web'];
+  const matchedServices = React.useMemo(() => matchMiniApps(query || ''), [query]);
+
+  const openInMiniApp = (url: string, title: string, color = '#0D9488') => {
+    navigation.navigate('MiniAppWebView', { url, title, color });
+  };
 
   useEffect(() => {
     if (query) fetchResults();
@@ -182,6 +188,44 @@ const SearchResult = () => {
     </View>
   );
 
+  const renderMiniApps = () => (
+    <View style={styles.section}>
+      <Text style={[styles.sectionTitle, { color: textPrimary }]}>Instant Services &amp; Mini-Apps</Text>
+      {matchedServices.map((app: MiniAppItem) => (
+        <TouchableOpacity
+          key={app.id}
+          style={[styles.webCard, { backgroundColor: cardBg, borderColor, flexDirection: 'row', alignItems: 'center', gap: 12 }]}
+          onPress={() => openInMiniApp(app.url, app.name, app.color)}
+          activeOpacity={0.75}
+        >
+          <View
+            style={{
+              width: 46,
+              height: 46,
+              borderRadius: 14,
+              backgroundColor: app.color + '20',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons name={app.icon as any} size={22} color={app.color} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.webTitle, { color: textPrimary, marginBottom: 2 }]}>
+              {app.name} ({app.banglaName})
+            </Text>
+            <Text style={[styles.webSnippet, { color: textSecondary }]} numberOfLines={1}>
+              {app.tagline}
+            </Text>
+          </View>
+          <View style={{ backgroundColor: app.color, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 }}>
+            <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>Open</Text>
+          </View>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+
   const renderGoogleResults = () => (
     <View style={[styles.section, { paddingBottom: 20 }]}>
       <Text style={[styles.sectionTitle, { color: textPrimary }]}>Web Results</Text>
@@ -189,7 +233,7 @@ const SearchResult = () => {
         <TouchableOpacity
           key={idx}
           style={[styles.webCard, { backgroundColor: cardBg, borderColor }]}
-          onPress={() => openLink(item.link, isDark)}
+          onPress={() => openInMiniApp(item.link, item.title || item.displayLink)}
           activeOpacity={0.7}
         >
           <Text style={[styles.webTitle, { color: isDark ? '#60a5fa' : '#2563eb' }]} numberOfLines={2}>{item.title}</Text>
@@ -240,6 +284,7 @@ const SearchResult = () => {
       <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
         {activeTab === 'All' && (
           <>
+            {matchedServices.length > 0 && renderMiniApps()}
             {searchData?.aiResult && searchData.aiResult !== 'No AI result found' && renderAiResult()}
             {hasUsers && renderUsers()}
             {hasOpinions && renderOpinions()}
@@ -247,12 +292,13 @@ const SearchResult = () => {
             {hasGoogle && renderGoogleResults()}
           </>
         )}
+        {activeTab === 'Services' && renderMiniApps()}
         {activeTab === 'People' && renderUsers()}
         {activeTab === 'Opinions' && renderOpinions()}
         {activeTab === 'Blogs' && renderBooks()}
         {activeTab === 'Web' && renderGoogleResults()}
 
-        {!isLoading && !hasUsers && !hasOpinions && !hasBooks && !hasGoogle &&
+        {!isLoading && matchedServices.length === 0 && !hasUsers && !hasOpinions && !hasBooks && !hasGoogle &&
           (!searchData?.aiResult || searchData.aiResult === 'No AI result found') && (
             <View style={styles.emptyContainer}>
               <Ionicons name="search-outline" size={70} color={isDark ? '#1e293b' : '#d1d5db'} />

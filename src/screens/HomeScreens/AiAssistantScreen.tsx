@@ -142,8 +142,11 @@ const AiAssistantScreen = () => {
         <SafeAreaView style={[styles.container, { backgroundColor: bg }]}>
             <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} translucent backgroundColor="transparent" />
 
-            {/* Header */}
-            <LinearGradient colors={['#6366f1', '#4f46e5']} style={styles.header}>
+            <View style={styles.header}>
+                <LinearGradient
+                    colors={['#6366f1', '#4f46e5']}
+                    style={StyleSheet.absoluteFill}
+                />
                 <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
                     <Ionicons name="arrow-back" size={24} color="#fff" />
                 </TouchableOpacity>
@@ -163,7 +166,7 @@ const AiAssistantScreen = () => {
                 >
                     <Ionicons name="refresh" size={20} color="rgba(255,255,255,0.8)" />
                 </TouchableOpacity>
-            </LinearGradient>
+            </View>
 
             {/* Messages */}
             <FlatList

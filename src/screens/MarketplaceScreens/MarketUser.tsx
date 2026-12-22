@@ -15,13 +15,14 @@ import {
     KeyboardAvoidingView,
     Platform,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import LinearGradient from 'react-native-linear-gradient';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { get, post, put, del } from '../../services/api';
 import { useQuery } from '@tanstack/react-query';
+import { BD_DISTRICTS, getDeliveryChargeByDistrict } from '../../constants/bdDistricts';
 import CustomHeader from '../../components/common/CustomHeader';
 import Toast from 'react-native-toast-message';
 
@@ -29,17 +30,28 @@ const { width } = Dimensions.get('window');
 
 const MarketUser = () => {
     const navigation = useNavigation<any>();
+    const route = useRoute<any>();
     const { user } = useAuth();
     const { isDark } = useTheme();
-    const [activeTab, setActiveTab] = useState('personal');
+    const [activeTab, setActiveTab] = useState(route.params?.initialTab || 'personal');
+    const [selectedOrder, setSelectedOrder] = useState<any>(null);
     const [isAddressModalVisible, setIsAddressModalVisible] = useState(false);
+    const [isDistrictModalVisible, setIsDistrictModalVisible] = useState(false);
+    const [districtSearch, setDistrictSearch] = useState('');
     const [isSaving, setIsSaving] = useState(false);
     const [newAddress, setNewAddress] = useState({
         type: 'Home',
+        district: '',
         fullAddress: '',
         phone: user?.phone || '',
         isDefault: false
     });
+
+    useEffect(() => {
+        if (route.params?.initialTab) {
+            setActiveTab(route.params.initialTab);
+        }
+    }, [route.params?.initialTab]);
 
     const [isSellerModalVisible, setIsSellerModalVisible] = useState(false);
     const [isSubmittingSeller, setIsSubmittingSeller] = useState(false);
@@ -57,17 +69,26 @@ const MarketUser = () => {
         mobilePaymentProvider: 'bKash',
     });
 
-    const { data: orders = [], isLoading: ordersLoading } = useQuery({
+    const { data: orders = [], isLoading: ordersLoading, refetch: refetchOrders } = useQuery({
         queryKey: ['user-orders', user?._id],
         queryFn: () => get<any>(`/user-all/orders/${user?._id}`).then(res => res.orders || []),
         enabled: !!user?._id
     });
 
-    const { data: pendingOrders = [], isLoading: pendingLoading } = useQuery({
+    const { data: pendingOrders = [], isLoading: pendingLoading, refetch: refetchPendingOrders } = useQuery({
         queryKey: ['user-pending-orders', user?._id],
         queryFn: () => get<any>(`/payments/pending/${user?._id}`).then(res => res.orders || []),
         enabled: !!user?._id
     });
+
+    useFocusEffect(
+        React.useCallback(() => {
+            if (user?._id) {
+                refetchOrders();
+                refetchPendingOrders();
+            }
+        }, [user?._id, refetchOrders, refetchPendingOrders])
+    );
 
     const { data: addresses = [], isLoading: addressesLoading, refetch: refetchAddresses } = useQuery({
         queryKey: ['user-addresses', user?._id],
@@ -98,8 +119,8 @@ const MarketUser = () => {
     ];
 
     const handleSaveAddress = async () => {
-        if (!newAddress.fullAddress || !newAddress.phone) {
-            Toast.show({ type: 'error', text1: 'Missing Info', text2: 'Please fill all required fields' });
+        if (!newAddress.district || !newAddress.fullAddress || !newAddress.phone) {
+            Toast.show({ type: 'error', text1: 'Missing Info', text2: 'Please fill district, address and phone' });
             return;
         }
 
@@ -114,7 +135,7 @@ const MarketUser = () => {
             if (res.success) {
                 Toast.show({ type: 'success', text1: 'Success', text2: 'Address added successfully' });
                 setIsAddressModalVisible(false);
-                setNewAddress({ type: 'Home', fullAddress: '', phone: user?.phone || '', isDefault: false });
+                setNewAddress({ type: 'Home', district: '', fullAddress: '', phone: user?.phone || '', isDefault: false });
                 refetchAddresses();
             }
         } catch (error: any) {
@@ -290,37 +311,47 @@ const MarketUser = () => {
                         key={order._id}
                         style={[styles.orderCard, isDark && styles.cardDark]}
                         activeOpacity={0.7}
+                        onPress={() => setSelectedOrder(order)}
                     >
                         <View style={styles.orderHeader}>
                             <View>
                                 <Text style={[styles.orderId, isDark && styles.orderIdDark]}>Order #{order._id.slice(-6).toUpperCase()}</Text>
                                 <Text style={styles.orderDate}>{new Date(order.createdAt).toLocaleDateString()}</Text>
                             </View>
-                            <View style={[
-                                styles.statusBadge,
-                                { backgroundColor: order.orderStatus === 'delivered' ? '#DCFCE7' : '#FEF3C7' }
-                            ]}>
-                                <Text style={[
-                                    styles.statusText,
-                                    { color: order.orderStatus === 'delivered' ? '#166534' : '#92400E' }
+                            <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                                <View style={[
+                                    styles.statusBadge,
+                                    { backgroundColor: order.orderStatus === 'delivered' ? '#DCFCE7' : '#FEF3C7' }
                                 ]}>
-                                    {order.orderStatus.toUpperCase()}
+                                    <Text style={[
+                                        styles.statusText,
+                                        { color: order.orderStatus === 'delivered' ? '#166534' : '#92400E' }
+                                    ]}>
+                                        {(order.orderStatus || 'pending').toUpperCase()}
+                                    </Text>
+                                </View>
+                                <Text style={{ fontSize: 10, fontWeight: '700', color: order.paymentStatus === 'paid' || order.paymentStatus === 'advance_paid' ? '#0D9488' : '#64748B' }}>
+                                    {order.paymentStatus === 'paid'
+                                        ? 'PAID ONLINE'
+                                        : order.paymentStatus === 'advance_paid'
+                                            ? 'ADVANCE PAID'
+                                            : (order.paymentMethod || 'COD')}
                                 </Text>
                             </View>
                         </View>
                         <View style={styles.orderItemsPreview}>
-                            {order.items.slice(0, 3).map((item: any, idx: number) => (
+                            {(order.items || []).slice(0, 3).map((item: any, idx: number) => (
                                 <Image key={idx} source={{ uri: item.image || item.images?.[0] }} style={styles.itemThumb} />
                             ))}
-                            {order.items.length > 3 && (
+                            {(order.items || []).length > 3 && (
                                 <View style={styles.moreItemsThumb}>
                                     <Text style={styles.moreItemsText}>+{order.items.length - 3}</Text>
                                 </View>
                             )}
                         </View>
                         <View style={[styles.orderFooter, isDark && styles.orderFooterDark]}>
-                            <Text style={styles.orderTotalLabel}>Total Amount</Text>
-                            <Text style={[styles.orderTotalValue, isDark && styles.textLight]}>৳{order.totalAmount.toLocaleString()}</Text>
+                            <Text style={styles.orderTotalLabel}>Tap for Payment & Details</Text>
+                            <Text style={[styles.orderTotalValue, isDark && styles.textLight]}>৳{(order.totalAmount || 0).toLocaleString()}</Text>
                         </View>
                     </TouchableOpacity>
                 ))
@@ -410,6 +441,7 @@ const MarketUser = () => {
                         <View style={styles.addressDetails}>
                             <View style={styles.addressHeader}>
                                 <Text style={[styles.addressTypeText, isDark && styles.textLight]}>{addr.type}</Text>
+                                {addr.district ? <Text style={[styles.defaultLabel, { backgroundColor: '#E0F2FE', color: '#0369A1' }]}>{addr.district}</Text> : null}
                                 {addr.isDefault && <Text style={styles.defaultLabel}>Default</Text>}
                             </View>
                             <Text style={styles.addressLongText} numberOfLines={2}>{addr.fullAddress}</Text>
@@ -726,6 +758,21 @@ const MarketUser = () => {
                             />
                         </View>
 
+                        <Text style={styles.inputLabel}>District (জেলা) *</Text>
+                        <TouchableOpacity
+                            style={[styles.modalInputWrapper, isDark && styles.inputDark, { justifyContent: 'space-between' }]}
+                            onPress={() => setIsDistrictModalVisible(true)}
+                            activeOpacity={0.7}
+                        >
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                                <Ionicons name="business-outline" size={18} color="#94A3B8" />
+                                <Text style={[styles.modalInput, { flex: undefined }, isDark && styles.textLight, !newAddress.district && { color: '#94A3B8' }]}>
+                                    {newAddress.district || 'Select District'}
+                                </Text>
+                            </View>
+                            <Ionicons name="chevron-down" size={18} color="#94A3B8" />
+                        </TouchableOpacity>
+
                         <Text style={styles.inputLabel}>Full Address</Text>
                         <View style={[styles.modalInputWrapper, isDark && styles.inputDark, { height: 100, alignItems: 'flex-start', paddingTop: 12 }]}>
                             <Ionicons name="map-outline" size={18} color="#94A3B8" style={{ marginTop: 2 }} />
@@ -763,6 +810,204 @@ const MarketUser = () => {
                         </TouchableOpacity>
                     </View>
                 </KeyboardAvoidingView>
+            </Modal>
+
+            {/* District Picker Modal */}
+            <Modal
+                visible={isDistrictModalVisible}
+                transparent
+                animationType="slide"
+                onRequestClose={() => setIsDistrictModalVisible(false)}
+            >
+                <View style={styles.modalOverlay}>
+                    <TouchableOpacity style={styles.modalDismiss} activeOpacity={1} onPress={() => setIsDistrictModalVisible(false)} />
+                    <View style={[styles.modalContent, isDark && styles.modalContentDark, { maxHeight: '75%' }]}>
+                        <View style={styles.modalHeader}>
+                            <Text style={[styles.modalTitle, isDark && styles.textLight]}>Select District (জেলা)</Text>
+                            <TouchableOpacity onPress={() => setIsDistrictModalVisible(false)}>
+                                <Ionicons name="close" size={24} color={isDark ? '#94A3B8' : '#475569'} />
+                            </TouchableOpacity>
+                        </View>
+                        <View style={[styles.modalInputWrapper, isDark && styles.inputDark, { marginBottom: 12 }]}>
+                            <Ionicons name="search" size={18} color="#94A3B8" />
+                            <RNTextInput
+                                style={[styles.modalInput, isDark && styles.textLight]}
+                                placeholder="Search district..."
+                                placeholderTextColor="#94A3B8"
+                                value={districtSearch}
+                                onChangeText={setDistrictSearch}
+                            />
+                        </View>
+                        <FlatList
+                            data={BD_DISTRICTS.filter(d => d.toLowerCase().includes(districtSearch.trim().toLowerCase()))}
+                            keyExtractor={(item) => item}
+                            renderItem={({ item }) => (
+                                <TouchableOpacity
+                                    style={{
+                                        flexDirection: 'row',
+                                        justifyContent: 'space-between',
+                                        paddingVertical: 14,
+                                        borderBottomWidth: 1,
+                                        borderBottomColor: isDark ? '#334155' : '#F1F5F9',
+                                    }}
+                                    onPress={() => {
+                                        setNewAddress(prev => ({ ...prev, district: item }));
+                                        setIsDistrictModalVisible(false);
+                                        setDistrictSearch('');
+                                    }}
+                                >
+                                    <Text style={[{ fontSize: 15, fontWeight: '600', color: '#1E293B' }, isDark && styles.textLight]}>{item}</Text>
+                                    <Text style={{ fontSize: 13, fontWeight: '700', color: '#0D9488' }}>৳{getDeliveryChargeByDistrict(item)}</Text>
+                                </TouchableOpacity>
+                            )}
+                        />
+                    </View>
+                </View>
+            </Modal>
+
+            {/* Order Details & Payment Info Modal */}
+            <Modal
+                visible={!!selectedOrder}
+                transparent
+                animationType="slide"
+                onRequestClose={() => setSelectedOrder(null)}
+            >
+                <View style={styles.modalOverlay}>
+                    <TouchableOpacity style={styles.modalDismiss} activeOpacity={1} onPress={() => setSelectedOrder(null)} />
+                    <View style={[styles.modalContent, isDark && styles.modalContentDark, { maxHeight: '85%' }]}>
+                        <View style={styles.modalHeader}>
+                            <View>
+                                <Text style={[styles.modalTitle, isDark && styles.textLight]}>
+                                    Order #{selectedOrder?._id?.slice(-8).toUpperCase()}
+                                </Text>
+                                <Text style={styles.modalSubTitle}>
+                                    {selectedOrder?.createdAt ? new Date(selectedOrder.createdAt).toLocaleString() : ''}
+                                </Text>
+                            </View>
+                            <TouchableOpacity onPress={() => setSelectedOrder(null)}>
+                                <Ionicons name="close" size={24} color={isDark ? '#94A3B8' : '#475569'} />
+                            </TouchableOpacity>
+                        </View>
+
+                        <ScrollView showsVerticalScrollIndicator={false}>
+                            {/* Items */}
+                            <Text style={styles.formSectionTitle}>Items ({selectedOrder?.items?.length || 0})</Text>
+                            {(selectedOrder?.items || []).map((item: any, idx: number) => (
+                                <View key={idx} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+                                    <Image source={{ uri: item.image || item.images?.[0] }} style={styles.itemThumb} />
+                                    <View style={{ flex: 1 }}>
+                                        <Text style={[{ fontSize: 14, fontWeight: '700', color: '#1E293B' }, isDark && styles.textLight]} numberOfLines={1}>
+                                            {item.title}
+                                        </Text>
+                                        <Text style={{ fontSize: 12, color: '#64748B' }}>
+                                            Qty: {item.quantity} × ৳{Number(item.price || 0).toLocaleString()}
+                                            {item.selectedSize ? ` • ${item.selectedSize}` : ''}
+                                            {item.selectedColor ? ` • ${item.selectedColor}` : ''}
+                                        </Text>
+                                    </View>
+                                    <Text style={[{ fontSize: 14, fontWeight: '800', color: '#0D9488' }]}>
+                                        ৳{(Number(item.price || 0) * Number(item.quantity || 1)).toLocaleString()}
+                                    </Text>
+                                </View>
+                            ))}
+
+                            {/* Shipping Details */}
+                            <Text style={[styles.formSectionTitle, { marginTop: 12 }]}>Shipping Address</Text>
+                            <View style={[{ backgroundColor: isDark ? '#0f172a' : '#F8FAFC', padding: 14, borderRadius: 14, marginBottom: 16, gap: 4 }]}>
+                                <Text style={[{ fontSize: 14, fontWeight: '700', color: '#1E293B' }, isDark && styles.textLight]}>
+                                    {selectedOrder?.shippingInfo?.fullName || user?.name}
+                                </Text>
+                                <Text style={{ fontSize: 13, color: '#64748B' }}>
+                                    📞 {selectedOrder?.shippingInfo?.phone || 'N/A'}
+                                </Text>
+                                {selectedOrder?.shippingInfo?.district ? (
+                                    <Text style={{ fontSize: 13, color: '#0D9488', fontWeight: '700' }}>
+                                        📍 District: {selectedOrder.shippingInfo.district}
+                                    </Text>
+                                ) : null}
+                                <Text style={{ fontSize: 13, color: '#64748B' }}>
+                                    {selectedOrder?.shippingInfo?.street || selectedOrder?.shippingInfo?.fullAddress || 'N/A'}
+                                </Text>
+                            </View>
+
+                            {/* Payment Details */}
+                            <Text style={styles.formSectionTitle}>Payment Details</Text>
+                            <View style={[{ backgroundColor: isDark ? '#0f172a' : '#F8FAFC', padding: 14, borderRadius: 14, gap: 8, marginBottom: 20 }]}>
+                                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                                    <Text style={{ fontSize: 13, color: '#64748B' }}>Payment Method</Text>
+                                    <Text style={[{ fontSize: 13, fontWeight: '700', color: '#1E293B' }, isDark && styles.textLight]}>
+                                        {selectedOrder?.paymentMethod || 'COD'}
+                                    </Text>
+                                </View>
+                                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                                    <Text style={{ fontSize: 13, color: '#64748B' }}>Payment Status</Text>
+                                    <Text style={{ fontSize: 13, fontWeight: '800', color: selectedOrder?.paymentStatus === 'paid' || selectedOrder?.paymentStatus === 'advance_paid' ? '#10B981' : '#F59E0B' }}>
+                                        {(selectedOrder?.paymentStatus || 'pending').toUpperCase()}
+                                    </Text>
+                                </View>
+                                {selectedOrder?.epsTransaction?.merchantTransactionId ? (
+                                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                                        <Text style={{ fontSize: 13, color: '#64748B' }}>Transaction ID</Text>
+                                        <Text style={[{ fontSize: 12, fontWeight: '700', color: '#1E293B' }, isDark && styles.textLight]}>
+                                            {selectedOrder.epsTransaction.merchantTransactionId}
+                                        </Text>
+                                    </View>
+                                ) : null}
+                                {selectedOrder?.epsTransaction?.epsTransactionId ? (
+                                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                                        <Text style={{ fontSize: 13, color: '#64748B' }}>EPS Ref ID</Text>
+                                        <Text style={[{ fontSize: 12, fontWeight: '700', color: '#1E293B' }, isDark && styles.textLight]}>
+                                            {selectedOrder.epsTransaction.epsTransactionId}
+                                        </Text>
+                                    </View>
+                                ) : null}
+                                <View style={{ height: 1, backgroundColor: isDark ? '#334155' : '#E2E8F0', marginVertical: 4 }} />
+                                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                                    <Text style={{ fontSize: 13, color: '#64748B' }}>Subtotal</Text>
+                                    <Text style={[{ fontSize: 13, fontWeight: '700', color: '#1E293B' }, isDark && styles.textLight]}>
+                                        ৳{Number(selectedOrder?.subtotal || 0).toLocaleString()}
+                                    </Text>
+                                </View>
+                                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                                    <Text style={{ fontSize: 13, color: '#64748B' }}>Delivery Fee</Text>
+                                    <Text style={[{ fontSize: 13, fontWeight: '700', color: '#1E293B' }, isDark && styles.textLight]}>
+                                        ৳{Number(selectedOrder?.deliveryCharges || 0).toLocaleString()}
+                                    </Text>
+                                </View>
+                                {Number(selectedOrder?.coinsUsed || 0) > 0 && (
+                                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                                        <Text style={{ fontSize: 13, color: '#0D9488' }}>Points Used</Text>
+                                        <Text style={{ fontSize: 13, fontWeight: '700', color: '#0D9488' }}>
+                                            -৳{Number(selectedOrder.coinsInTaka || selectedOrder.coinsUsed).toLocaleString()}
+                                        </Text>
+                                    </View>
+                                )}
+                                {Number(selectedOrder?.paymentBreakdown?.onlinePayment || selectedOrder?.advanceDeliveryAmount || 0) > 0 && (
+                                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                                        <Text style={{ fontSize: 13, color: '#10B981', fontWeight: '700' }}>Paid Online (EPS)</Text>
+                                        <Text style={{ fontSize: 13, fontWeight: '800', color: '#10B981' }}>
+                                            ৳{Number(selectedOrder?.paymentBreakdown?.onlinePayment || selectedOrder?.advanceDeliveryAmount).toLocaleString()}
+                                        </Text>
+                                    </View>
+                                )}
+                                {Number(selectedOrder?.dueAtDelivery || 0) > 0 && (
+                                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                                        <Text style={{ fontSize: 13, color: '#F59E0B', fontWeight: '700' }}>Due at Delivery</Text>
+                                        <Text style={{ fontSize: 13, fontWeight: '800', color: '#F59E0B' }}>
+                                            ৳{Number(selectedOrder.dueAtDelivery).toLocaleString()}
+                                        </Text>
+                                    </View>
+                                )}
+                                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
+                                    <Text style={[{ fontSize: 15, fontWeight: '800', color: '#1E293B' }, isDark && styles.textLight]}>Grand Total</Text>
+                                    <Text style={{ fontSize: 16, fontWeight: '900', color: '#0D9488' }}>
+                                        ৳{Number(selectedOrder?.totalAmount || 0).toLocaleString()}
+                                    </Text>
+                                </View>
+                            </View>
+                        </ScrollView>
+                    </View>
+                </View>
             </Modal>
         </View>
     );

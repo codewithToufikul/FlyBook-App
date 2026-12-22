@@ -297,6 +297,7 @@ const PostDetails = () => {
     };
 
     const [translatedText, setTranslatedText] = useState('');
+    const [translatedTitle, setTranslatedTitle] = useState('');
     const [showTranslated, setShowTranslated] = useState(false);
     const [isTranslating, setIsTranslating] = useState(false);
 
@@ -306,17 +307,15 @@ const PostDetails = () => {
             return;
         }
 
-        if (translatedText) {
+        if (translatedText || translatedTitle) {
             setShowTranslated(true);
             return;
         }
 
-        const originalText =
-            postData.description ||
-            postData.postText ||
-            postData.message;
+        const titleToTranslate = postData?.title?.trim();
+        const bodyToTranslate = (postData?.description || postData?.postText || postData?.message)?.trim();
 
-        if (!originalText) return;
+        if (!titleToTranslate && !bodyToTranslate) return;
 
         try {
             setIsTranslating(true);
@@ -336,28 +335,32 @@ const PostDetails = () => {
 
             console.log(targetLang, 'targetLang');
 
-            // Translate text
-            const translateResponse =
-                await post<{ translation?: string }>(
-                    '/api/translate',
-                    {
-                        text: originalText,
-                        targetLang,
-                    }
-                );
+            // Translate title and body in parallel
+            const [titleRes, bodyRes] = await Promise.all([
+                titleToTranslate
+                    ? post<{ translation?: string }>('/api/translate', { text: titleToTranslate, targetLang })
+                    : Promise.resolve(null),
+                bodyToTranslate
+                    ? post<{ translation?: string }>('/api/translate', { text: bodyToTranslate, targetLang })
+                    : Promise.resolve(null),
+            ]);
 
-            if (translateResponse?.translation) {
-                setTranslatedText(
-                    translateResponse.translation
-                );
+            let hasTranslated = false;
+            if (titleRes?.translation) {
+                setTranslatedTitle(titleRes.translation);
+                hasTranslated = true;
+            }
+            if (bodyRes?.translation) {
+                setTranslatedText(bodyRes.translation);
+                hasTranslated = true;
+            }
 
+            if (hasTranslated) {
                 setShowTranslated(true);
-
                 Toast.show({
                     type: 'success',
                     text1: 'Translated successfully!',
                 });
-
             } else {
                 Toast.show({
                     type: 'error',
@@ -382,6 +385,7 @@ const PostDetails = () => {
     };
 
     const isLiked = user && postData.likedBy?.includes(user._id);
+    const displayTitle = showTranslated && translatedTitle ? translatedTitle : postData.title;
     const displayDescription = showTranslated && translatedText ? translatedText : (postData.description || postData.postText || postData.message);
     const displayImage = postData.image || postData.imageUrl || postData.postImage;
 
@@ -463,7 +467,7 @@ const PostDetails = () => {
                             </Text>
                         </TouchableOpacity>
 
-                        {postData.title && <Text style={[styles.postTitle, isDark && { color: '#f8fafc' }]}>{postData.title}</Text>}
+                        {displayTitle ? <Text style={[styles.postTitle, isDark && { color: '#f8fafc' }]}>{displayTitle}</Text> : null}
                         <ParsedText
                             style={[
                                 styles.description,

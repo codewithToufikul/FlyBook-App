@@ -22,7 +22,7 @@ import { useNavigation, useScrollToTop } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
-import { get, post } from '../../services/api';
+import { get, post, del } from '../../services/api';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import LinearGradient from 'react-native-linear-gradient';
@@ -376,6 +376,55 @@ const OpinionHome = () => {
         }
     };
 
+    const handleDeletePost = (postId: string) => {
+        Alert.alert(
+            'Delete Post',
+            'Are you sure you want to delete this opinion post?',
+            [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                    text: 'Delete',
+                    style: 'destructive',
+                    onPress: async () => {
+                        try {
+                            const res = await del<{ success: boolean }>(`/opinion/delete/${postId}`);
+                            if (res?.success) {
+                                queryClient.invalidateQueries({ queryKey: ['opinionPosts'] });
+                            }
+                        } catch (err: any) {
+                            Alert.alert('Error', err?.message || 'Failed to delete post');
+                        }
+                    },
+                },
+            ]
+        );
+    };
+
+    const handlePostMenu = (p: Post) => {
+        const isOwner = user?._id && (String(p.userId) === String(user._id) || user.role === 'admin');
+        const options: any[] = [];
+        if (isOwner) {
+            options.push({
+                text: 'Edit Post',
+                onPress: () => navigation.navigate('EditOpinion', { post: p }),
+            });
+            options.push({
+                text: 'Delete Post',
+                style: 'destructive',
+                onPress: () => handleDeletePost(p._id),
+            });
+        }
+        options.push({
+            text: 'Copy Link',
+            onPress: () => {
+                Clipboard.setString(`https://flybook.com.bd/opinion/${p._id}`);
+                Toast.show({ type: 'success', text1: '✓ Link copied!' });
+            },
+        });
+        options.push({ text: 'Cancel', style: 'cancel' });
+        Alert.alert('Post Options', undefined, options);
+    };
+
     const renderPost = ({ item: p }: { item: Post }) => {
         const liked = !!(user && p.likedBy?.includes(user._id));
         return (
@@ -405,7 +454,7 @@ const OpinionHome = () => {
                             ) : null}
                         </View>
                     </View>
-                    <TouchableOpacity style={[styles.moreBtn, { backgroundColor: inputBg }]}>
+                    <TouchableOpacity style={[styles.moreBtn, { backgroundColor: inputBg }]} onPress={() => handlePostMenu(p)}>
                         <Ionicons name="ellipsis-horizontal" size={18} color={textSecondary} />
                     </TouchableOpacity>
                 </View>

@@ -30,6 +30,7 @@ interface Product {
 
 interface Shop {
     _id: string;
+    submittedBy?: string;
     shopName: string;
     shopImage: string;
     shopCategory: string;
@@ -57,6 +58,7 @@ const ShopDetailsScreen = () => {
 
     interface ShopPost {
         _id: string;
+        userId?: string;
         content: string;
         images: string[];
         createdAt: string;
@@ -104,6 +106,25 @@ const ShopDetailsScreen = () => {
         if (shop.contactNumber) {
             Linking.openURL(`tel:${shop.contactNumber}`);
         }
+    };
+
+    const handleMessageOwner = (postContext?: ShopPost) => {
+        const ownerId = shop.submittedBy || postContext?.userId;
+        if (!ownerId) {
+            handleCall();
+            return;
+        }
+        (navigation.navigate as any)('ChatRoom', {
+            chatUser: {
+                _id: ownerId,
+                name: shop.shopOwnerName || shop.shopName,
+                profileImage: shop.shopImage,
+                isOnline: false,
+            },
+            initialMessage: postContext?.content
+                ? `হ্যালো ${shop.shopName}, আপনার "${postContext.content.slice(0, 60)}" পোস্টটি সম্পর্কে জানতে চাচ্ছি।`
+                : `হ্যালো ${shop.shopName}, আপনার শপ সম্পর্কে জানতে চাচ্ছি।`,
+        });
     };
 
     const handleMap = () => {
@@ -252,6 +273,25 @@ const ShopDetailsScreen = () => {
                                                 ))}
                                             </ScrollView>
                                         ) : null}
+                                        <TouchableOpacity
+                                            onPress={() => handleMessageOwner(post)}
+                                            style={{
+                                                marginTop: 12,
+                                                backgroundColor: '#0D9488',
+                                                borderRadius: 12,
+                                                paddingVertical: 10,
+                                                paddingHorizontal: 14,
+                                                flexDirection: 'row',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                gap: 8,
+                                            }}
+                                        >
+                                            <Ionicons name="chatbubble-ellipses" size={16} color="#FFF" />
+                                            <Text style={{ color: '#FFF', fontWeight: '800', fontSize: 13 }}>
+                                                Send Message (শপ মালিককে মেসেজ দিন)
+                                            </Text>
+                                        </TouchableOpacity>
                                     </View>
                                 ))}
                             </View>

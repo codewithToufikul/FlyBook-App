@@ -20,15 +20,16 @@ import { post, get, patch } from '../../services/api';
 import { useTheme } from '../../contexts/ThemeContext';
 import { openLink } from '../../utils/openLink';
 import { StatusBar } from 'react-native';
+import HospitalLiveServiceView from './HospitalLiveServiceView';
 
-type TabType = 'doctor' | 'lawyer' | 'teacher' | 'complaint' | 'appointments' | 'apply' | 'dashboard' | 'prescriptions';
+type TabType = 'hospital' | 'doctor' | 'lawyer' | 'teacher' | 'complaint' | 'appointments' | 'apply' | 'dashboard' | 'prescriptions';
 
 const SocialResponseScreen = ({ navigation, route }: any) => {
     const insets = useSafeAreaInsets();
     const { isDark } = useTheme();
 
     const [isProfessional, setIsProfessional] = useState(false);
-    const [activeTab, setActiveTab] = useState<TabType>('doctor');
+    const [activeTab, setActiveTab] = useState<TabType>('hospital');
     const [loading, setLoading] = useState(false);
     const [professionals, setProfessionals] = useState<any[]>([]);
     const [bookingItem, setBookingItem] = useState<any>(null);
@@ -100,6 +101,7 @@ const SocialResponseScreen = ({ navigation, route }: any) => {
     // Dynamic TABS
     const ALL_TABS = [
         { id: 'dashboard', label: 'Dashboard', icon: 'grid', color: '#8B5CF6', bg: '#F5F3FF', darkBg: 'rgba(139,92,246,0.12)' },
+        { id: 'hospital', label: 'My Hospital', icon: 'medical', color: '#0D9488', bg: '#F0FDFA', darkBg: 'rgba(13,148,136,0.12)' },
         { id: 'doctor', label: 'Doctor', icon: 'medkit', color: '#10B981', bg: '#ECFDF5', darkBg: 'rgba(16,185,129,0.12)' },
         { id: 'lawyer', label: 'Lawyer', icon: 'briefcase', color: '#3B82F6', bg: '#EFF6FF', darkBg: 'rgba(59,130,246,0.12)' },
         { id: 'teacher', label: 'Teacher', icon: 'school', color: '#F59E0B', bg: '#FFFBEB', darkBg: 'rgba(245,158,11,0.12)' },
@@ -297,9 +299,17 @@ const SocialResponseScreen = ({ navigation, route }: any) => {
                 ...bookingForm
             });
             if (res.success) {
-                Alert.alert('Success', 'Appointment request sent! You will be notified once accepted.');
+                Alert.alert('✅ Appointment Sent!', 'আপনার অ্যাপয়েন্টমেন্ট রিকোয়েস্ট পাঠানো হয়েছে! অনুমোদিত হলে আপনাকে নোটিফাই করা হবে।');
                 setBookingItem(null);
                 setBookingForm({ date: '', time: '', reason: '' });
+            } else if (res.slotTaken) {
+                Alert.alert(
+                    '⚠️ এই সময়টি ব্যস্ত!',
+                    res.message || 'এই তারিখ ও সময়ে ইতিমধ্যে অ্যাপয়েন্টমেন্ট বুক হয়ে আছে। অনুগ্রহ করে ভিন্ন সময় বেছে নিন।',
+                    [{ text: 'ঠিক আছে', style: 'cancel' }]
+                );
+            } else {
+                Alert.alert('❌ ব্যর্থ', res.message || 'অ্যাপয়েন্টমেন্ট বুক করা যায়নি।');
             }
         } catch {
             Alert.alert('Error', 'Failed to book appointment');
@@ -465,20 +475,22 @@ const SocialResponseScreen = ({ navigation, route }: any) => {
             </View>
             <View style={{ flex: 1, marginLeft: 14 }}>
                 <Text style={[styles.heroTitle, isDark && { color: '#f1f5f9' }]}>
-                    {activeTab === 'doctor' ? 'Doctor on Call' :
-                        activeTab === 'lawyer' ? 'Legal Advice' :
-                            activeTab === 'teacher' ? 'Home Tutor / Teacher' :
-                                activeTab === 'complaint' ? 'File a Complaint' :
-                                    activeTab === 'appointments' ? 'My Appointments' :
-                                        'Join as Professional'}
+                    {activeTab === 'hospital' ? 'My Hospital & Live Desk' :
+                        activeTab === 'doctor' ? 'Doctor on Call' :
+                            activeTab === 'lawyer' ? 'Legal Advice' :
+                                activeTab === 'teacher' ? 'Home Tutor / Teacher' :
+                                    activeTab === 'complaint' ? 'File a Complaint' :
+                                        activeTab === 'appointments' ? 'My Appointments' :
+                                            'Join as Professional'}
                 </Text>
                 <Text style={[styles.heroSub, isDark && { color: '#64748b' }]}>
-                    {activeTab === 'doctor' ? 'Licensed doctors available now' :
-                        activeTab === 'lawyer' ? 'Get legal help anytime' :
-                            activeTab === 'teacher' ? 'Find tuition or expert tutors' :
-                                activeTab === 'complaint' ? 'We resolve issues quickly' :
-                                    activeTab === 'appointments' ? 'Track your bookings' :
-                                        'Apply to serve your community'}
+                    {activeTab === 'hospital' ? 'Live doctor recommendations & digital referral tickets' :
+                        activeTab === 'doctor' ? 'Licensed doctors available now' :
+                            activeTab === 'lawyer' ? 'Get legal help anytime' :
+                                activeTab === 'teacher' ? 'Find tuition or expert tutors' :
+                                    activeTab === 'complaint' ? 'We resolve issues quickly' :
+                                        activeTab === 'appointments' ? 'Track your bookings' :
+                                            'Apply to serve your community'}
                 </Text>
             </View>
         </View>
@@ -1468,21 +1480,31 @@ const SocialResponseScreen = ({ navigation, route }: any) => {
             {renderHeader()}
             {renderTabs()}
 
-            <ScrollView
-                contentContainerStyle={styles.scrollContent}
-                showsVerticalScrollIndicator={false}
-                keyboardShouldPersistTaps="handled"
-            >
-                {activeTab === 'dashboard' && renderProfessionalDashboard()}
-                {activeTab === 'doctor' && renderProfessionalList()}
-                {activeTab === 'lawyer' && renderProfessionalList()}
-                {activeTab === 'teacher' && renderProfessionalList()}
-                {activeTab === 'complaint' && renderComplaintForm()}
-                {activeTab === 'appointments' && renderMyAppointments()}
-                {activeTab === 'apply' && renderApplyForm()}
+            {activeTab === 'hospital' ? (
+                <View style={{ flex: 1 }}>
+                    <HospitalLiveServiceView
+                        navigation={navigation}
+                        route={route}
+                        initialHospitalTab={route.params?.hospitalTab}
+                    />
+                </View>
+            ) : (
+                <ScrollView
+                    contentContainerStyle={styles.scrollContent}
+                    showsVerticalScrollIndicator={false}
+                    keyboardShouldPersistTaps="handled"
+                >
+                    {activeTab === 'dashboard' && renderProfessionalDashboard()}
+                    {activeTab === 'doctor' && renderProfessionalList()}
+                    {activeTab === 'lawyer' && renderProfessionalList()}
+                    {activeTab === 'teacher' && renderProfessionalList()}
+                    {activeTab === 'complaint' && renderComplaintForm()}
+                    {activeTab === 'appointments' && renderMyAppointments()}
+                    {activeTab === 'apply' && renderApplyForm()}
 
-                {renderBookingModal()}
-            </ScrollView>
+                    {renderBookingModal()}
+                </ScrollView>
+            )}
         </View>
     );
 };

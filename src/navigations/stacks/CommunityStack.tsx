@@ -13,6 +13,8 @@ import CommunityExamGrading from '../../screens/CommunityScreens/CommunityExamGr
 import SocialResponseScreen from '../../screens/CommunityScreens/SocialResponseScreen';
 import ExamInfoScreen from '../../screens/CommunityScreens/ExamInfoScreen';
 import PrescriptionVaultScreen from '../../screens/CommunityScreens/PrescriptionVaultScreen';
+import InAppBrowser from '../../screens/CommonScreens/InAppBrowser';
+import PdfViewerScreen from '../../screens/PdfScreens/PdfViewerScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -39,6 +41,8 @@ const CommunityStack = () => {
                 options={{ presentation: 'fullScreenModal' }}
             />
             <Stack.Screen name="CommunityExamGrading" component={CommunityExamGrading} />
+            <Stack.Screen name="InAppBrowser" component={InAppBrowser} />
+            <Stack.Screen name="PdfViewer" component={PdfViewerScreen} />
         </Stack.Navigator>
     );
 };

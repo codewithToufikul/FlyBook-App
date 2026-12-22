@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect, useContext, ReactNode } from 'react';
+import React, { createContext, useState, useEffect, useContext, useCallback, ReactNode } from 'react';
 import { isAuthenticated, getUser, clearAuth, getToken } from '../services/api';
 import { User, getProfile } from '../services/authServices';
 import * as Keychain from 'react-native-keychain';
@@ -162,7 +162,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
-  const refreshUserData = async () => {
+  const refreshUserData = useCallback(async () => {
     try {
       const hasToken = await isAuthenticated();
       if (hasToken) {
@@ -175,7 +175,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     } catch (error) {
       console.error('Silent refresh failed:', error);
     }
-  };
+  }, []);
 
   const value: AuthContextType = {
     user,

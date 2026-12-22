@@ -10,7 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../../contexts/ThemeContext';
 import { countries, Country } from '../../../utils/countries';
 import { ButtonLoader } from '../../../components/common';
-import { sendSmsOtp } from '../../../services/authServices';
+import { sendSmsOtp, sendEmailRegisterOtp } from '../../../services/authServices';
 
 const Step4Phone = () => {
   const navigation = useNavigation();
@@ -22,6 +22,39 @@ const Step4Phone = () => {
   const [selectedCountry, setSelectedCountry] = useState<Country>(countries[0]);
   const [showCountryPicker, setShowCountryPicker] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  // Email state for international flow (if skipped in Step 2)
+  const [userEmail, setUserEmail] = useState(email || '');
+  const [showEmailModal, setShowEmailModal] = useState(false);
+  const [modalEmailInput, setModalEmailInput] = useState('');
+
+  /** Returns true if the selected country is Bangladesh */
+  const isBangladesh = () => selectedCountry.dialCode === '+880';
+
+  /** Send Email OTP helper */
+  const sendOtpToEmail = async (emailToSend: string, fullPhone: string) => {
+    setLoading(true);
+    try {
+      const response = await sendEmailRegisterOtp(emailToSend);
+      if (response.success) {
+        setShowEmailModal(false);
+        (navigation as any).navigate('Step3Verify', {
+          firstName,
+          lastName,
+          email: emailToSend,
+          phone: fullPhone,
+          mode: 'EMAIL',
+        });
+      } else {
+        Alert.alert('Error', response.message || 'Failed to send email verification code.');
+      }
+    } catch (error: any) {
+      console.error('Email OTP Error:', error);
+      Alert.alert('Error', error.message || 'Could not send email code. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleNext = async () => {
     let cleanPhone = phoneNumber.trim().replace(/^0+/, '');
@@ -37,32 +70,54 @@ const Step4Phone = () => {
     }
 
     const fullPhoneNumber = `${selectedCountry.dialCode}${cleanPhone}`;
-    setLoading(true);
 
-    try {
-      // Send verification code using Twilio Verify API via backend
-      const response = await sendSmsOtp(fullPhoneNumber);
-
-      if (response.success) {
-        // Navigate to Step3Verify to enter the code
-        (navigation as any).navigate('Step3Verify', {
-          firstName,
-          lastName,
-          email,
-          phone: fullPhoneNumber,
-        });
-      } else {
-        Alert.alert('Error', response.message || 'Failed to send verification code.');
+    if (isBangladesh()) {
+      // ── BD flow: send SMS OTP via MimSMS ──────────────────────────
+      setLoading(true);
+      try {
+        const response = await sendSmsOtp(fullPhoneNumber);
+        if (response.success) {
+          (navigation as any).navigate('Step3Verify', {
+            firstName,
+            lastName,
+            email: userEmail,
+            phone: fullPhoneNumber,
+            mode: 'SMS',
+          });
+        } else {
+          Alert.alert('Error', response.message || 'Failed to send verification code.');
+        }
+      } catch (error: any) {
+        console.error('SMS OTP Error:', error);
+        Alert.alert('Verification Failed', error.message || 'Could not send SMS code. Please try again.');
+      } finally {
+        setLoading(false);
       }
-    } catch (error: any) {
-      console.error('Twilio Phone Auth Error:', error);
-      Alert.alert(
-        'Verification Failed',
-        error.message || 'Could not send verification code. Please check the phone number and try again.'
-      );
-    } finally {
-      setLoading(false);
+    } else {
+      // ── International flow: email OTP ─────────────────────────────
+      const activeEmail = userEmail.trim();
+      if (activeEmail) {
+        // User already entered email in Step 2 -> send code directly
+        sendOtpToEmail(activeEmail, fullPhoneNumber);
+      } else {
+        // User skipped email in Step 2 -> open Modal to prompt for email
+        setShowEmailModal(true);
+      }
     }
+  };
+
+  /** Handle modal "Send Code" click for international user */
+  const handleModalSendCode = () => {
+    const cleanEmail = modalEmailInput.trim().toLowerCase();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!cleanEmail || !emailRegex.test(cleanEmail)) {
+      Alert.alert('Invalid Email', 'Please enter a valid email address to receive the verification code.');
+      return;
+    }
+    const cleanPhone = phoneNumber.trim().replace(/^0+/, '');
+    const fullPhoneNumber = `${selectedCountry.dialCode}${cleanPhone}`;
+    setUserEmail(cleanEmail);
+    sendOtpToEmail(cleanEmail, fullPhoneNumber);
   };
 
   const bg = isDark ? '#0f172a' : '#FFFFFF';
@@ -178,6 +233,54 @@ const Step4Phone = () => {
             </View>
           </View>
         </Modal>
+
+        {/* Email Input Modal for International Users who skipped email */}
+        <Modal visible={showEmailModal} animationType="fade" transparent={true}>
+          <View style={styles.emailModalOverlay}>
+            <View style={[styles.emailModalContent, { backgroundColor: bg, borderColor: border }]}>
+              <View style={styles.emailModalHeader}>
+                <Ionicons name="mail" size={32} color="#3B82F6" />
+                <Text style={[styles.emailModalTitle, { color: titleColor }]}>Email Required for Verification</Text>
+                <Text style={[styles.emailModalSubtitle, { color: subtitleColor }]}>
+                  Since you selected an international number, please enter your email address to receive the 6-digit verification code.
+                </Text>
+              </View>
+
+              <TextInput
+                style={[styles.emailModalInput, { backgroundColor: cardBg, borderColor: border, color: inputColor }]}
+                placeholder="Enter your email address"
+                placeholderTextColor={isDark ? '#475569' : '#94A3B8'}
+                value={modalEmailInput}
+                onChangeText={setModalEmailInput}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoFocus
+              />
+
+              <View style={styles.emailModalActions}>
+                <TouchableOpacity
+                  style={[styles.emailModalCancelBtn, { backgroundColor: cardBg }]}
+                  onPress={() => setShowEmailModal(false)}
+                  disabled={loading}
+                >
+                  <Text style={[styles.emailModalCancelText, { color: subtitleColor }]}>Cancel</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.emailModalSubmitBtn, (!modalEmailInput.trim() || loading) && styles.nextButtonDisabled]}
+                  onPress={handleModalSendCode}
+                  disabled={!modalEmailInput.trim() || loading}
+                >
+                  {loading ? (
+                    <ButtonLoader color="#FFFFFF" size="medium" />
+                  ) : (
+                    <Text style={styles.nextButtonText}>Send Code</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -219,6 +322,16 @@ const styles = StyleSheet.create({
   countryFlag: { fontSize: 24, marginRight: 16 },
   countryName: { flex: 1, fontSize: 16, fontWeight: '500' },
   countryDialCode: { fontSize: 16 },
+  emailModalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20 },
+  emailModalContent: { width: '100%', borderRadius: 20, borderWidth: 1, padding: 24, shadowColor: '#000', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.25, shadowRadius: 20, elevation: 10 },
+  emailModalHeader: { alignItems: 'center', marginBottom: 20 },
+  emailModalTitle: { fontSize: 20, fontWeight: 'bold', marginTop: 12, marginBottom: 8, textAlign: 'center' },
+  emailModalSubtitle: { fontSize: 14, textAlign: 'center', lineHeight: 20 },
+  emailModalInput: { width: '100%', borderWidth: 1, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14, fontSize: 16, marginBottom: 24 },
+  emailModalActions: { flexDirection: 'row', gap: 12 },
+  emailModalCancelBtn: { flex: 1, paddingVertical: 14, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  emailModalCancelText: { fontSize: 15, fontWeight: '600' },
+  emailModalSubmitBtn: { flex: 1, backgroundColor: '#3B82F6', paddingVertical: 14, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 });
 
 export default Step4Phone;

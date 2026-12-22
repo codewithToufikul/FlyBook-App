@@ -48,7 +48,7 @@ const ProductDetails = ({ route, navigation }: any) => {
     const { productId } = route.params;
     const insets = useSafeAreaInsets();
     const { isDark } = useTheme();
-    const { addToCart, cartCount } = useCart();
+    const { addToCart, cartItems, cartCount } = useCart();
     const [selectedImage, setSelectedImage] = useState(0);
     const [selectedSize, setSelectedSize] = useState('');
     const [selectedColor, setSelectedColor] = useState('');
@@ -59,6 +59,23 @@ const ProductDetails = ({ route, navigation }: any) => {
         queryFn: () => fetchProductDetails(productId),
         staleTime: 1000 * 60 * 5,
     });
+
+    const inCartQty = React.useMemo(() => {
+        if (!product?._id) return 0;
+        return cartItems
+            .filter(item => item._id === product._id)
+            .reduce((sum, item) => sum + item.quantity, 0);
+    }, [cartItems, product?._id]);
+
+    const remainingStock = Math.max(0, (product?.stock || 0) - inCartQty);
+
+    React.useEffect(() => {
+        if (remainingStock > 0 && quantity > remainingStock) {
+            setQuantity(remainingStock);
+        } else if (remainingStock === 0 && quantity !== 1) {
+            setQuantity(1);
+        }
+    }, [remainingStock, quantity]);
 
     const validateSelection = () => {
         if (!product) return false;
@@ -76,6 +93,14 @@ const ProductDetails = ({ route, navigation }: any) => {
 
     const handleAddToCart = () => {
         if (!product || !validateSelection()) return;
+        if (remainingStock <= 0 || quantity > remainingStock) {
+            Toast.show({
+                type: 'error',
+                text1: 'Out of Stock',
+                text2: remainingStock <= 0 ? 'All available stock is already in your cart' : `Only ${remainingStock} left in stock`,
+            });
+            return;
+        }
 
         addToCart(product, quantity, selectedSize, selectedColor);
         Toast.show({
@@ -87,6 +112,14 @@ const ProductDetails = ({ route, navigation }: any) => {
 
     const handleBuyNow = () => {
         if (!product || !validateSelection()) return;
+        if (remainingStock <= 0 || quantity > remainingStock) {
+            Toast.show({
+                type: 'error',
+                text1: 'Out of Stock',
+                text2: remainingStock <= 0 ? 'All available stock is already in your cart' : `Only ${remainingStock} left in stock`,
+            });
+            return;
+        }
 
         addToCart(product, quantity, selectedSize, selectedColor);
         navigation.navigate('Checkout');
@@ -201,9 +234,13 @@ const ProductDetails = ({ route, navigation }: any) => {
                     {/* Meta Status */}
                     <View style={[styles.statusRow, isDark && { borderBottomColor: '#334155' }]}>
                         <View style={[styles.statusItem, isDark && { backgroundColor: '#1E293B' }]}>
-                            <View style={[styles.statusDot, { backgroundColor: product.stock > 0 ? '#10B981' : '#EF4444' }]} />
+                            <View style={[styles.statusDot, { backgroundColor: remainingStock > 0 ? '#10B981' : '#EF4444' }]} />
                             <Text style={[styles.statusText, isDark && { color: '#94A3B8' }]}>
-                                {product.stock > 0 ? `In Stock (${product.stock} left)` : 'Out of Stock'}
+                                {remainingStock > 0
+                                    ? `In Stock (${remainingStock} left)`
+                                    : product.stock > 0
+                                        ? 'Max in Cart (0 left)'
+                                        : 'Out of Stock'}
                             </Text>
                         </View>
                         <Text style={[styles.reviewsText, isDark && { color: '#64748B' }]}>{product.reviews || 0} customer reviews</Text>
@@ -268,7 +305,8 @@ const ProductDetails = ({ route, navigation }: any) => {
                             <Text style={[styles.qtyValue, isDark && styles.textLight]}>{quantity}</Text>
                             <TouchableOpacity
                                 style={[styles.qtyBtn, isDark && { backgroundColor: '#334155', elevation: 0 }]}
-                                onPress={() => setQuantity(Math.min(product.stock, quantity + 1))}
+                                onPress={() => setQuantity(Math.min(Math.max(1, remainingStock), quantity + 1))}
+                                disabled={remainingStock <= 0 || quantity >= remainingStock}
                             >
                                 <Ionicons name="add" size={20} color={isDark ? "#FFF" : "#1F2937"} />
                             </TouchableOpacity>
@@ -313,10 +351,17 @@ const ProductDetails = ({ route, navigation }: any) => {
                     )}
                 </TouchableOpacity>
                 <TouchableOpacity
-                    style={[styles.addToCartBtn, isDark && { backgroundColor: '#334155' }]}
+                    style={[
+                        styles.addToCartBtn,
+                        isDark && { backgroundColor: '#334155' },
+                        remainingStock <= 0 && { opacity: 0.5 },
+                    ]}
                     onPress={handleAddToCart}
+                    disabled={remainingStock <= 0}
                 >
-                    <Text style={styles.addToCartBtnText}>Add to Cart</Text>
+                    <Text style={styles.addToCartBtnText}>
+                        {remainingStock <= 0 ? 'Out of Stock' : 'Add to Cart'}
+                    </Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.buyNowBtn} onPress={handleBuyNow}>
                     <Text style={styles.buyNowBtnText}>Buy Now</Text>

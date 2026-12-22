@@ -77,17 +77,17 @@ const WalletSupportScreen = () => {
             style={[styles.container, isDark && { backgroundColor: '#0F172A' }]}
         >
             <ScrollView showsVerticalScrollIndicator={false}>
-                {/* Header */}
-                <LinearGradient
-                    colors={isDark ? ['#1E293B', '#0F172A'] : ['#4F46E5', '#6366F1']}
-                    style={styles.header}
-                >
+                <View style={styles.header}>
+                    <LinearGradient
+                        colors={isDark ? ['#1E293B', '#0F172A'] : ['#4F46E5', '#6366F1']}
+                        style={[StyleSheet.absoluteFill, { borderBottomLeftRadius: 30, borderBottomRightRadius: 30 }]}
+                    />
                     <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
                         <Ionicons name="arrow-back" size={24} color="#FFF" />
                     </TouchableOpacity>
                     <Text style={styles.headerTitle}>Help & Support</Text>
                     <Text style={styles.headerSubtitle}>How can we help you today?</Text>
-                </LinearGradient>
+                </View>
 
                 <View style={styles.content}>
                     {/* Guideline Section */}

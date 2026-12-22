@@ -18,7 +18,15 @@ import { useNavigation } from '@react-navigation/native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ButtonLoader } from '../../components/common';
 import { useTheme } from '../../contexts/ThemeContext';
-import { findUserByPhone, sendSmsOtp, verifySmsOtp, resetPasswordWithTwilioToken } from '../../services/authServices';
+import {
+    findUserByPhone,
+    sendSmsOtp,
+    verifySmsOtp,
+    resetPasswordWithTwilioToken,
+    sendForgotPasswordOTP,
+    verifyEmailRegisterOtp,
+    resetPasswordWithEmailToken,
+} from '../../services/authServices';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { countries, Country } from '../../utils/countries';
 
@@ -35,10 +43,18 @@ const ForgotPassword = () => {
     const [foundUser, setFoundUser] = useState<any>(null);
     const [otp, setOtp] = useState('');
     const [smsVerificationToken, setSmsVerificationToken] = useState('');
+    const [emailVerificationToken, setEmailVerificationToken] = useState('');
+    const [verificationMethod, setVerificationMethod] = useState<'SMS' | 'EMAIL'>('SMS');
     const [newPassword, setNewPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
+
+    /** Helper: is the phone number Bangladeshi? */
+    const isBDNumber = (fullPhone: string) => {
+        const clean = fullPhone.replace(/^\+/, '');
+        return clean.startsWith('880');
+    };
 
     const handleSearch = async () => {
         let cleanPhone = phone.trim().replace(/^0+/, '');
@@ -54,6 +70,8 @@ const ForgotPassword = () => {
             if (response.success && response.user) {
                 setFoundUser(response.user);
                 setPhone(fullPhoneNumber);
+                // Determine verification method based on country code
+                setVerificationMethod(isBDNumber(fullPhoneNumber) ? 'SMS' : 'EMAIL');
                 setStep('VERIFY');
             } else {
                 Alert.alert('Not Found', response.message || 'No account found with this phone number');
@@ -68,16 +86,33 @@ const ForgotPassword = () => {
     const handleSendOTP = async () => {
         setLoading(true);
         try {
-            console.log("Sending Twilio OTP to:", phone);
-            const response = await sendSmsOtp(phone);
-            if (response.success) {
-                Alert.alert('Success', 'Verification code sent successfully!');
-                setStep('OTP');
+            if (verificationMethod === 'SMS') {
+                console.log('Sending SMS OTP to:', phone);
+                const response = await sendSmsOtp(phone);
+                if (response.success) {
+                    Alert.alert('Success', 'Verification code sent to your phone!');
+                    setStep('OTP');
+                } else {
+                    Alert.alert('Error', response.message || 'Failed to send verification code.');
+                }
             } else {
-                Alert.alert('Error', response.message || 'Failed to send verification code.');
+                // Email OTP for international numbers
+                const userEmail = foundUser?.email;
+                if (!userEmail) {
+                    Alert.alert('Error', 'No email address found for this account.');
+                    return;
+                }
+                console.log('Sending Email OTP to:', userEmail);
+                const response = await sendForgotPasswordOTP(userEmail);
+                if (response.success) {
+                    Alert.alert('Success', `Verification code sent to ${userEmail}`);
+                    setStep('OTP');
+                } else {
+                    Alert.alert('Error', response.message || 'Failed to send email verification code.');
+                }
             }
         } catch (error: any) {
-            console.error("Twilio Send OTP error:", error);
+            console.error('Send OTP error:', error);
             Alert.alert('Error', error.message || 'Failed to send verification code. Please try again.');
         } finally {
             setLoading(false);
@@ -91,15 +126,26 @@ const ForgotPassword = () => {
         }
         setLoading(true);
         try {
-            const response = await verifySmsOtp(phone, otp);
-            if (response.success && response.smsVerificationToken) {
-                setSmsVerificationToken(response.smsVerificationToken);
-                setStep('PASSWORD');
+            if (verificationMethod === 'SMS') {
+                const response = await verifySmsOtp(phone, otp);
+                if (response.success && response.smsVerificationToken) {
+                    setSmsVerificationToken(response.smsVerificationToken);
+                    setStep('PASSWORD');
+                } else {
+                    Alert.alert('Error', response.message || 'Verification failed. Please check the code.');
+                }
             } else {
-                Alert.alert('Error', response.message || 'Verification failed. Please check the code.');
+                const userEmail = foundUser?.email;
+                const response = await verifyEmailRegisterOtp(userEmail, otp);
+                if (response.success && response.emailVerificationToken) {
+                    setEmailVerificationToken(response.emailVerificationToken);
+                    setStep('PASSWORD');
+                } else {
+                    Alert.alert('Error', response.message || 'Verification failed. Please check the code.');
+                }
             }
         } catch (error: any) {
-            console.error('Twilio Forgot Password OTP verify failed:', error);
+            console.error('Verify OTP error:', error);
             Alert.alert('Error', error.message || 'Invalid or expired code. Please try again.');
         } finally {
             setLoading(false);
@@ -117,7 +163,12 @@ const ForgotPassword = () => {
         }
         setLoading(true);
         try {
-            const response = await resetPasswordWithTwilioToken(smsVerificationToken, newPassword);
+            let response;
+            if (verificationMethod === 'SMS') {
+                response = await resetPasswordWithTwilioToken(smsVerificationToken, newPassword);
+            } else {
+                response = await resetPasswordWithEmailToken(emailVerificationToken, newPassword);
+            }
             if (response.success) {
                 Alert.alert('Success', 'Your password has been reset successfully. You can now login with your new password.', [
                     { text: 'Login Now', onPress: () => navigation.navigate('Login' as never) }
@@ -215,6 +266,21 @@ const ForgotPassword = () => {
                             </View>
                         </View>
 
+                        {/* Show where the code will be sent */}
+                        <View style={[styles.infoBox, { backgroundColor: verificationMethod === 'SMS' ? (isDark ? 'rgba(59,130,246,0.1)' : '#EFF6FF') : (isDark ? 'rgba(16,185,129,0.1)' : '#ECFDF5') }]}>
+                            <Ionicons
+                                name={verificationMethod === 'SMS' ? 'phone-portrait-outline' : 'mail-outline'}
+                                size={20}
+                                color={verificationMethod === 'SMS' ? '#3B82F6' : '#10B981'}
+                            />
+                            <Text style={[styles.infoText, { color: verificationMethod === 'SMS' ? '#3B82F6' : '#10B981' }]}>
+                                {verificationMethod === 'SMS'
+                                    ? `We will send an SMS code to ${foundUser?.phone}`
+                                    : `We will send an email code to ${foundUser?.email ? foundUser.email.replace(/(.{2}).*(@.*)/, '$1***$2') : 'your email'}`
+                                }
+                            </Text>
+                        </View>
+
                         <TouchableOpacity style={styles.primaryButton} onPress={handleSendOTP} disabled={loading}>
                             {loading ? <ButtonLoader color="#FFFFFF" size="medium" /> : <Text style={styles.buttonText}>Confirm & Send Code</Text>}
                         </TouchableOpacity>
@@ -229,7 +295,12 @@ const ForgotPassword = () => {
                 return (
                     <View style={styles.stepContainer}>
                         <Text style={[styles.title, { color: titleColor }]}>Verify Identity</Text>
-                        <Text style={[styles.subtitle, { color: subtitleColor }]}>Enter the 6-digit code sent to {foundUser?.phone || phone}</Text>
+                        <Text style={[styles.subtitle, { color: subtitleColor }]}>
+                            {verificationMethod === 'SMS'
+                                ? `Enter the 6-digit code sent to ${foundUser?.phone || phone}`
+                                : `Enter the 6-digit code sent to your email`
+                            }
+                        </Text>
 
                         <View style={styles.inputContainer}>
                             <Text style={[styles.label, { color: labelColor }]}>Verification Code</Text>
@@ -384,6 +455,8 @@ const styles = StyleSheet.create({
     userInfo: { flex: 1 },
     userName: { fontSize: 18, fontWeight: 'bold', marginBottom: 4 },
     userPhone: { fontSize: 14 },
+    infoBox: { flexDirection: 'row', alignItems: 'center', padding: 14, borderRadius: 12, gap: 10, marginBottom: 24 },
+    infoText: { flex: 1, fontSize: 14, lineHeight: 20, fontWeight: '500' },
     modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
     modalContent: { height: '70%', borderTopLeftRadius: 24, borderTopRightRadius: 24 },
     modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, borderBottomWidth: 1 },

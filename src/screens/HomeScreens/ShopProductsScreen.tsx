@@ -126,10 +126,11 @@ const ShopProductsScreen = () => {
 
     return (
         <View style={[styles.container, isDark && { backgroundColor: '#0F172A' }]}>
-            <LinearGradient
-                colors={isDark ? ['#0F172A', '#1E293B'] : ['#4F46E5', '#6366F1']}
-                style={styles.header}
-            >
+            <View style={styles.header}>
+                <LinearGradient
+                    colors={isDark ? ['#0F172A', '#1E293B'] : ['#4F46E5', '#6366F1']}
+                    style={[StyleSheet.absoluteFill, { borderBottomLeftRadius: 30, borderBottomRightRadius: 30 }]}
+                />
                 <View style={styles.headerTop}>
                     <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
                         <Ionicons name="arrow-back" size={24} color="#FFF" />
@@ -143,7 +144,7 @@ const ShopProductsScreen = () => {
                     </TouchableOpacity>
                 </View>
                 <Text style={styles.headerSubtitle}>{shopName}</Text>
-            </LinearGradient>
+            </View>
 
             <ScrollView style={styles.content} contentContainerStyle={styles.scrollContent}>
                 {loading ? (

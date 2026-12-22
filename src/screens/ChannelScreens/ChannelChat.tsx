@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
     View,
     Text,
@@ -12,6 +12,8 @@ import {
     Image,
     Keyboard,
     Dimensions,
+    Alert,
+    Switch,
 } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -20,6 +22,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'react-native';
+import Toast from 'react-native-toast-message';
+import SocketService from '../../services/SocketService';
 
 const { width } = Dimensions.get('window');
 
@@ -34,8 +38,16 @@ interface Message {
 }
 
 const fetchMessages = async (channelId: string): Promise<Message[]> => {
-    const response = await get<any>(`/api/channels/${channelId}/messages`);
+    const response = await get<any>(`/api/channels/${channelId}/messages?limit=100`);
     return Array.isArray(response?.messages) ? response.messages : [];
+};
+
+const fetchChannelDetails = async (channelId: string) => {
+    try {
+        return await get<any>(`/api/channels/${channelId}`);
+    } catch {
+        return null;
+    }
 };
 
 const ChannelChat = ({ route, navigation }: any) => {
@@ -44,31 +56,95 @@ const ChannelChat = ({ route, navigation }: any) => {
     const { isDark } = useTheme();
     const insets = useSafeAreaInsets();
     const [messageText, setMessageText] = useState('');
+    const [broadcastToFeed, setBroadcastToFeed] = useState(false);
     const flatListRef = useRef<FlatList>(null);
     const queryClient = useQueryClient();
 
+    // Fetch Channel Details (Members, Creator, Settings)
+    const { data: channel, refetch: refetchChannel } = useQuery({
+        queryKey: ['channel-details', channelId],
+        queryFn: () => fetchChannelDetails(channelId),
+    });
+
+    const isMember = channel?.members?.includes(user?._id);
+    const isCreator = String(channel?.creator) === String(user?._id);
+    const canPost = !channel?.onlyAdminPost || isCreator;
+
+    // Fetch Channel Messages
     const { data: messages = [], isLoading } = useQuery({
         queryKey: ['channel-messages', channelId],
         queryFn: () => fetchMessages(channelId),
-        refetchInterval: 3000, // Poll every 3 seconds for new messages
     });
 
+    // Real-Time Socket.io Connection & Event Listener
+    useEffect(() => {
+        SocketService.connect();
+        SocketService.joinChannel(channelId);
+
+        const handleNewMessage = (newMsg: Message) => {
+            queryClient.setQueryData(['channel-messages', channelId], (old: Message[] = []) => {
+                // Prevent duplicate messages
+                if (old.some(m => m._id === newMsg._id)) return old;
+                return [...old, newMsg];
+            });
+        };
+
+        SocketService.onNewChannelMessage(handleNewMessage);
+
+        return () => {
+            SocketService.leaveChannel(channelId);
+            SocketService.offNewChannelMessage();
+        };
+    }, [channelId, queryClient]);
+
+    // Send Message Mutation
     const mutation = useMutation({
         mutationFn: (newMessage: any) => post(`/api/channels/${channelId}/messages`, newMessage),
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['channel-messages', channelId] });
+        onSuccess: (data: any) => {
+            if (data?.message) {
+                queryClient.setQueryData(['channel-messages', channelId], (old: Message[] = []) => {
+                    if (old.some(m => m._id === data.message._id)) return old;
+                    return [...old, data.message];
+                });
+            }
             setMessageText('');
+        },
+        onError: (err: any) => {
+            Alert.alert('Error', err.message || 'Failed to send message');
+        },
+    });
+
+    // Join/Leave Channel Mutations
+    const joinMutation = useMutation({
+        mutationFn: () => post(`/api/channels/${channelId}/join`, { userId: user?._id }),
+        onSuccess: () => {
+            Toast.show({ type: 'success', text1: 'Joined channel!' });
+            refetchChannel();
+        },
+    });
+
+    const leaveMutation = useMutation({
+        mutationFn: () => post(`/api/channels/${channelId}/leave`, { userId: user?._id }),
+        onSuccess: () => {
+            Toast.show({ type: 'info', text1: 'Left channel' });
+            refetchChannel();
         },
     });
 
     const handleSendMessage = () => {
         if (!messageText.trim()) return;
 
+        if (!canPost) {
+            Alert.alert('Permission Denied', 'Only channel admins can post in this channel.');
+            return;
+        }
+
         const newMessage = {
             senderId: user?._id,
             senderName: user?.name,
             senderProfileImage: user?.profileImage || null,
             text: messageText.trim(),
+            broadcastToFeed: broadcastToFeed,
             timestamp: new Date().toISOString(),
         };
 
@@ -102,6 +178,10 @@ const ChannelChat = ({ route, navigation }: any) => {
         );
     };
 
+    const reversedMessages = useMemo(() => {
+        return [...messages].reverse();
+    }, [messages]);
+
     return (
         <KeyboardAvoidingView
             style={[styles.container, isDark && { backgroundColor: '#0f172a' }]}
@@ -123,12 +203,31 @@ const ChannelChat = ({ route, navigation }: any) => {
                 </TouchableOpacity>
                 <View style={styles.headerInfo}>
                     <Text style={[styles.headerTitle, isDark && { color: '#F8FAFC' }]} numberOfLines={1}>{channelName}</Text>
-                    <Text style={[styles.onlineStatus, isDark && { color: '#14b8a6' }]}>Active in community</Text>
+                    <Text style={[styles.onlineStatus, isDark && { color: '#14b8a6' }]}>
+                        {channel?.members?.length ? `${channel.members.length} members` : 'Community Channel'}
+                    </Text>
                 </View>
-                <TouchableOpacity style={styles.headerAction}>
-                    <Ionicons name="ellipsis-vertical" size={20} color={isDark ? "#94A3B8" : "#6B7280"} />
+
+                {/* Join / Leave Action Button */}
+                <TouchableOpacity
+                    style={[
+                        styles.joinBtn,
+                        isMember ? styles.leaveBtnBg : styles.joinBtnBg,
+                    ]}
+                    onPress={() => (isMember ? leaveMutation.mutate() : joinMutation.mutate())}
+                    disabled={joinMutation.isPending || leaveMutation.isPending}
+                >
+                    <Text style={styles.joinBtnText}>{isMember ? 'Joined' : '+ Join'}</Text>
                 </TouchableOpacity>
             </View>
+
+            {/* Read-Only Admin Banner if restricted */}
+            {!canPost && (
+                <View style={[styles.restrictedBanner, isDark && { backgroundColor: 'rgba(239, 68, 68, 0.15)' }]}>
+                    <Ionicons name="lock-closed" size={16} color="#EF4444" style={{ marginRight: 6 }} />
+                    <Text style={styles.restrictedText}>Only channel admins can post in this channel.</Text>
+                </View>
+            )}
 
             {isLoading ? (
                 <View style={[styles.loadingContainer, isDark && { backgroundColor: '#0f172a' }]}>
@@ -137,49 +236,69 @@ const ChannelChat = ({ route, navigation }: any) => {
             ) : (
                 <FlatList
                     ref={flatListRef}
-                    data={messages}
+                    data={reversedMessages}
                     renderItem={renderMessage}
-                    keyExtractor={(item) => item._id}
+                    keyExtractor={(item) => item._id || String(Math.random())}
                     contentContainerStyle={styles.messageList}
-                    onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
-                    onLayout={() => flatListRef.current?.scrollToEnd({ animated: true })}
+                    inverted
                 />
             )}
 
             {/* Input Bar */}
-            <View style={[
-                styles.inputBar,
-                { paddingBottom: Math.max(insets.bottom, 15) },
-                isDark && { backgroundColor: '#1e293b', borderTopColor: '#334155' }
-            ]}>
-                <TouchableOpacity style={styles.attachButton}>
-                    <Ionicons name="add-circle-outline" size={28} color={isDark ? "#94A3B8" : "#6B7280"} />
-                </TouchableOpacity>
-                <View style={[styles.inputContainer, isDark && { backgroundColor: '#0f172a' }]}>
-                    <TextInput
-                        style={[styles.input, isDark && { color: '#F8FAFC' }]}
-                        placeholder="Type a message..."
-                        placeholderTextColor={isDark ? "#4B5563" : "#9CA3AF"}
-                        value={messageText}
-                        onChangeText={setMessageText}
-                        multiline
-                    />
+            {canPost ? (
+                <View style={[
+                    styles.inputBarWrapper,
+                    isDark && { backgroundColor: '#1e293b', borderTopColor: '#334155' }
+                ]}>
+                    {/* Optional Broadcast Option Bar */}
+                    <View style={styles.broadcastRow}>
+                        <Ionicons name="megaphone-outline" size={16} color={broadcastToFeed ? "#3B82F6" : (isDark ? "#64748b" : "#94A3B8")} />
+                        <Text style={[styles.broadcastText, { color: isDark ? "#CBD5E1" : "#475569" }]}>
+                            Broadcast to Public Feed
+                        </Text>
+                        <Switch
+                            value={broadcastToFeed}
+                            onValueChange={setBroadcastToFeed}
+                            trackColor={{ false: isDark ? '#334155' : '#E2E8F0', true: '#93C5FD' }}
+                            thumbColor={broadcastToFeed ? '#3B82F6' : '#F1F5F9'}
+                            style={{ transform: [{ scaleX: 0.8 }, { scaleY: 0.8 }] }}
+                        />
+                    </View>
+
+                    <View style={[
+                        styles.inputBar,
+                        { paddingBottom: Math.max(insets.bottom, 15) }
+                    ]}>
+                        <TouchableOpacity style={styles.attachButton}>
+                            <Ionicons name="add-circle-outline" size={28} color={isDark ? "#94A3B8" : "#6B7280"} />
+                        </TouchableOpacity>
+                        <View style={[styles.inputContainer, isDark && { backgroundColor: '#0f172a' }]}>
+                            <TextInput
+                                style={[styles.input, isDark && { color: '#F8FAFC' }]}
+                                placeholder="Type a message..."
+                                placeholderTextColor={isDark ? "#4B5563" : "#9CA3AF"}
+                                value={messageText}
+                                onChangeText={setMessageText}
+                                multiline
+                            />
+                        </View>
+                        <TouchableOpacity
+                            style={[
+                                styles.sendButton,
+                                !messageText.trim() && (isDark ? { backgroundColor: '#334155' } : styles.disabledSend)
+                            ]}
+                            onPress={handleSendMessage}
+                            disabled={!messageText.trim() || mutation.isPending}
+                        >
+                            {mutation.isPending ? (
+                                <ActivityIndicator size="small" color="#FFFFFF" />
+                            ) : (
+                                <Ionicons name="send" size={20} color="#FFFFFF" />
+                            )}
+                        </TouchableOpacity>
+                    </View>
                 </View>
-                <TouchableOpacity
-                    style={[
-                        styles.sendButton,
-                        !messageText.trim() && (isDark ? { backgroundColor: '#334155' } : styles.disabledSend)
-                    ]}
-                    onPress={handleSendMessage}
-                    disabled={!messageText.trim() || mutation.isPending}
-                >
-                    {mutation.isPending ? (
-                        <ActivityIndicator size="small" color="#FFFFFF" />
-                    ) : (
-                        <Ionicons name="send" size={20} color="#FFFFFF" />
-                    )}
-                </TouchableOpacity>
-            </View>
+            ) : null}
         </KeyboardAvoidingView>
     );
 };
@@ -216,8 +335,35 @@ const styles = StyleSheet.create({
         color: '#10B981',
         fontWeight: '500',
     },
-    headerAction: {
-        padding: 10,
+    joinBtn: {
+        paddingHorizontal: 14,
+        paddingVertical: 6,
+        borderRadius: 16,
+        marginRight: 6,
+    },
+    joinBtnBg: {
+        backgroundColor: '#3B82F6',
+    },
+    leaveBtnBg: {
+        backgroundColor: '#10B981',
+    },
+    joinBtnText: {
+        color: '#FFFFFF',
+        fontSize: 13,
+        fontWeight: '600',
+    },
+    restrictedBanner: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: '#FEE2E2',
+        paddingVertical: 8,
+        paddingHorizontal: 16,
+    },
+    restrictedText: {
+        color: '#EF4444',
+        fontSize: 13,
+        fontWeight: '500',
     },
     messageList: {
         paddingHorizontal: 10,
@@ -296,14 +442,28 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
     },
+    inputBarWrapper: {
+        backgroundColor: '#FFFFFF',
+        borderTopWidth: 1,
+        borderTopColor: '#E5E7EB',
+    },
+    broadcastRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 16,
+        paddingTop: 8,
+        gap: 8,
+    },
+    broadcastText: {
+        fontSize: 12,
+        fontWeight: '500',
+        flex: 1,
+    },
     inputBar: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#FFFFFF',
         paddingHorizontal: 12,
-        paddingTop: 10,
-        borderTopWidth: 1,
-        borderTopColor: '#E5E7EB',
+        paddingTop: 6,
     },
     attachButton: {
         padding: 5,

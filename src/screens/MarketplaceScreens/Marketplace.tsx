@@ -140,7 +140,7 @@ const HeroSlider = ({ banners }: { banners: Banner[] }) => {
 const Marketplace = ({ navigation }: any) => {
     const { isDark } = useTheme();
     const { user } = useAuth();
-    const { cartCount } = useCart();
+    const { cartItems, cartCount } = useCart();
     const queryClient = useQueryClient();
     const [searchQuery, setSearchQuery] = useState('');
     const [refreshing, setRefreshing] = useState(false);
@@ -230,7 +230,13 @@ const Marketplace = ({ navigation }: any) => {
         }
     };
 
-    const renderProductItem = ({ item }: { item: Product }) => (
+    const renderProductItem = ({ item }: { item: Product }) => {
+        const inCartQty = cartItems
+            .filter(c => c._id === item._id)
+            .reduce((sum, c) => sum + c.quantity, 0);
+        const remainingStock = Math.max(0, (item.stock || 0) - inCartQty);
+
+        return (
         <TouchableOpacity
             style={[styles.productCard, isDark && styles.productCardDark]}
             onPress={() => navigation.navigate('ProductDetails', { productId: item._id })}
@@ -262,8 +268,8 @@ const Marketplace = ({ navigation }: any) => {
                         <Text style={styles.reviewsText}>({item.reviews || 0})</Text>
                     </View>
                     <View style={styles.stockStatus}>
-                        <View style={[styles.stockDot, { backgroundColor: item.stock > 0 ? '#10B981' : '#EF4444' }]} />
-                        <Text style={styles.stockText}>{item.stock > 0 ? 'In Stock' : 'Out'}</Text>
+                        <View style={[styles.stockDot, { backgroundColor: remainingStock > 0 ? '#10B981' : '#EF4444' }]} />
+                        <Text style={styles.stockText}>{remainingStock > 0 ? `In Stock (${remainingStock})` : 'Out'}</Text>
                     </View>
                 </View>
 
@@ -283,7 +289,8 @@ const Marketplace = ({ navigation }: any) => {
                 </View>
             </View>
         </TouchableOpacity>
-    );
+        );
+    };
 
     const renderCategoryItem = ({ item }: { item: Category }) => (
         <TouchableOpacity
@@ -526,7 +533,7 @@ const styles = StyleSheet.create({
     sliderWrapper: { marginTop: 16, paddingHorizontal: 16, position: 'relative' },
     slide: { width: width - 32, height: 220, borderRadius: 24, overflow: 'hidden', marginRight: 16 },
     bannerImg: { width: '100%', height: '100%' },
-    bannerOverlay: { position: 'absolute', bottom: 0, left: 0, right: 0, height: '100%', justifyContent: 'flex-end', padding: 16 },
+    bannerOverlay: { position: 'absolute', bottom: 0, left: 0, right: 0, width: width - 32, height: '100%', justifyContent: 'flex-end', paddingHorizontal: 24, paddingBottom: 24 },
     bannerInfo: { gap: 6 },
     bannerBadgeContainer: { alignSelf: 'flex-start' },
     bannerBadge: { backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, color: '#fff', fontSize: 10, fontWeight: '700', alignSelf: 'flex-start', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', textTransform: 'uppercase', letterSpacing: 0.5 },

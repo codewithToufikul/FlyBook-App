@@ -22,6 +22,7 @@ export interface RegisterData {
   referrerUsername?: string;
   firebaseToken?: string;
   smsVerificationToken?: string;
+  emailVerificationToken?: string;
 }
 
 export interface AuthResponse {
@@ -559,6 +560,65 @@ export const verifySmsOtp = async (
     throw {
       success: false,
       message: error.message || 'Failed to verify code.',
+    };
+  }
+};
+
+/**
+ * Send Email OTP for registration (international users)
+ */
+export const sendEmailRegisterOtp = async (
+  email: string,
+): Promise<{ success: boolean; message: string }> => {
+  try {
+    const response = await post<any>('/users/send-otp', { email });
+    return response;
+  } catch (error: any) {
+    console.error('Send email register OTP error:', error);
+    throw {
+      success: false,
+      message: error.message || 'Failed to send verification code.',
+    };
+  }
+};
+
+/**
+ * Verify Email OTP for registration (returns emailVerificationToken)
+ */
+export const verifyEmailRegisterOtp = async (
+  email: string,
+  otp: string,
+): Promise<{ success: boolean; message: string; emailVerificationToken?: string }> => {
+  try {
+    const response = await post<any>('/users/verify-otp', { email, otp });
+    return response;
+  } catch (error: any) {
+    console.error('Verify email register OTP error:', error);
+    throw {
+      success: false,
+      message: error.message || 'Failed to verify code.',
+    };
+  }
+};
+
+/**
+ * Reset password with Email verification token
+ */
+export const resetPasswordWithEmailToken = async (
+  emailVerificationToken: string,
+  newPassword: string,
+): Promise<{ success: boolean; message: string }> => {
+  try {
+    const response = await post<any>('/api/user/reset-password-email', {
+      emailVerificationToken,
+      newPassword,
+    });
+    return response;
+  } catch (error: any) {
+    console.error('Reset password with email token error:', error);
+    throw {
+      success: false,
+      message: error.message || 'Failed to reset password.',
     };
   }
 };

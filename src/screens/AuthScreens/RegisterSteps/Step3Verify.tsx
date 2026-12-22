@@ -8,12 +8,13 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ButtonLoader } from '../../../components/common';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../../contexts/ThemeContext';
-import { verifySmsOtp, sendSmsOtp } from '../../../services/authServices';
+import { verifySmsOtp, sendSmsOtp, verifyEmailRegisterOtp, sendEmailRegisterOtp } from '../../../services/authServices';
 
 const Step3Verify = () => {
   const navigation = useNavigation();
   const route = useRoute();
-  const { firstName, lastName, email, phone } = route.params as any;
+  const { firstName, lastName, email, phone, mode } = route.params as any;
+  const isEmailMode = mode === 'EMAIL';
   const { isDark } = useTheme();
 
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
@@ -46,22 +47,43 @@ const Step3Verify = () => {
     if (otpCode.length !== 6) { Alert.alert('Error', 'Please enter the complete 6-digit code'); return; }
     setLoading(true);
     try {
-      const response = await verifySmsOtp(phone, otpCode);
-      if (response.success && response.smsVerificationToken) {
-        (navigation as any).navigate('Step4bAffiliate', {
-          firstName,
-          lastName,
-          email,
-          phone,
-          smsVerificationToken: response.smsVerificationToken
-        });
+      if (isEmailMode) {
+        // Email verification flow
+        const response = await verifyEmailRegisterOtp(email, otpCode);
+        if (response.success && response.emailVerificationToken) {
+          (navigation as any).navigate('Step4bAffiliate', {
+            firstName,
+            lastName,
+            email,
+            phone,
+            mode,
+            emailVerificationToken: response.emailVerificationToken,
+          });
+        } else {
+          Alert.alert('Error', response.message || 'Verification failed. Please check the code.');
+          setOtp(['', '', '', '', '', '']);
+          inputRefs.current[0]?.focus();
+        }
       } else {
-        Alert.alert('Error', response.message || 'Verification failed. Please check the code.');
-        setOtp(['', '', '', '', '', '']);
-        inputRefs.current[0]?.focus();
+        // SMS verification flow
+        const response = await verifySmsOtp(phone, otpCode);
+        if (response.success && response.smsVerificationToken) {
+          (navigation as any).navigate('Step4bAffiliate', {
+            firstName,
+            lastName,
+            email,
+            phone,
+            mode,
+            smsVerificationToken: response.smsVerificationToken,
+          });
+        } else {
+          Alert.alert('Error', response.message || 'Verification failed. Please check the code.');
+          setOtp(['', '', '', '', '', '']);
+          inputRefs.current[0]?.focus();
+        }
       }
     } catch (error: any) {
-      console.error('Twilio verify confirm error:', error);
+      console.error('Verify OTP error:', error);
       Alert.alert('Error', error.message || 'Verification failed. Please try again.');
       setOtp(['', '', '', '', '', '']);
       inputRefs.current[0]?.focus();
@@ -73,16 +95,25 @@ const Step3Verify = () => {
   const handleResend = async () => {
     setResending(true);
     try {
-      const response = await sendSmsOtp(phone);
-      if (response.success) {
-        Alert.alert('Success', 'Verification code sent again!');
+      if (isEmailMode) {
+        const response = await sendEmailRegisterOtp(email);
+        if (response.success) {
+          Alert.alert('Success', 'Verification code sent to your email again!');
+        } else {
+          Alert.alert('Error', response.message || 'Failed to resend code');
+        }
       } else {
-        Alert.alert('Error', response.message || 'Failed to resend code');
+        const response = await sendSmsOtp(phone);
+        if (response.success) {
+          Alert.alert('Success', 'Verification code sent again!');
+        } else {
+          Alert.alert('Error', response.message || 'Failed to resend code');
+        }
       }
       setOtp(['', '', '', '', '', '']);
       inputRefs.current[0]?.focus();
     } catch (error: any) {
-      console.error('Twilio resend error:', error);
+      console.error('Resend OTP error:', error);
       Alert.alert('Error', error.message || 'Failed to resend code');
     } finally {
       setResending(false);
@@ -120,7 +151,7 @@ const Step3Verify = () => {
           <Text style={[styles.title, { color: titleColor }]}>Enter verification code</Text>
           <Text style={[styles.subtitle, { color: subtitleColor }]}>
             We sent a 6-digit code to{'\n'}
-            <Text style={styles.email}>{phone}</Text>
+            <Text style={styles.email}>{isEmailMode ? email : phone}</Text>
           </Text>
 
           {/* OTP Inputs */}

@@ -1,4 +1,4 @@
-import { pick } from '@react-native-documents/picker';
+import { pick, types } from '@react-native-documents/picker';
 import { Alert, Platform } from 'react-native';
 import { uploadToS3 } from './s3Upload';
 
@@ -34,7 +34,7 @@ interface UploadProgressCallback {
 export const pickPdfFile = async (): Promise<PickedDocument> => {
   try {
     const result = await pick({
-      type: ['application/pdf'],
+      type: [types.pdf],
       allowMultiSelection: false,
     });
 

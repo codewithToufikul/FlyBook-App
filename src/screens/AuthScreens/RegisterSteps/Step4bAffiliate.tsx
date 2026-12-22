@@ -12,7 +12,7 @@ import { get } from '../../../services/api';
 const Step4bAffiliate = () => {
   const navigation = useNavigation();
   const route = useRoute();
-  const { firstName, lastName, email, phone, firebaseToken, smsVerificationToken } = route.params as any;
+  const { firstName, lastName, email, phone, firebaseToken, smsVerificationToken, emailVerificationToken, mode } = route.params as any;
   const { isDark } = useTheme();
 
   const [affiliateId, setAffiliateId] = useState('');
@@ -66,6 +66,8 @@ const Step4bAffiliate = () => {
       phone,
       firebaseToken,
       smsVerificationToken,
+      emailVerificationToken,
+      mode,
       referrerUsername: validationState === 'valid' ? affiliateId : '',
     });
   };
@@ -78,6 +80,8 @@ const Step4bAffiliate = () => {
       phone,
       firebaseToken,
       smsVerificationToken,
+      emailVerificationToken,
+      mode,
       referrerUsername: '',
     });
   };

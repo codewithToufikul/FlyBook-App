@@ -7,6 +7,8 @@ import {
   StatusBar,
   Image,
   ScrollView,
+  Modal,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -18,6 +20,7 @@ import MyBooks from './MyBooks';
 import BookRequests from './BookRequests';
 import MyRequests from './MyRequests';
 import TransferHistory from './TransferHistory';
+import { FaceCaptureScreen } from './FaceCaptureScreen';
 
 type TabKey = 'myBooks' | 'bookRequests' | 'myRequests' | 'transfers';
 
@@ -42,6 +45,7 @@ const MyLibrary = () => {
   const [activeTab, setActiveTab] = useState<TabKey>(
     (route.params?.initialTab as TabKey) || 'myBooks',
   );
+  const [showFaceCapture, setShowFaceCapture] = useState(false);
 
   useEffect(() => {
     if (route.params?.initialTab) {
@@ -98,6 +102,20 @@ const MyLibrary = () => {
             style={[styles.onindoBtn, isDark && { backgroundColor: 'rgba(124,58,237,0.15)' }]}
           >
             <Ionicons name="infinite" size={20} color="#7c3aed" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => navigation.navigate('NearBooks')}
+            style={[styles.breachBtn, isDark && { backgroundColor: 'rgba(13,148,136,0.15)' }]}
+          >
+            <Ionicons name="map-outline" size={20} color="#0D9488" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => setShowFaceCapture(true)}
+            style={[styles.breachBtn, isDark && { backgroundColor: 'rgba(124,58,237,0.15)' }]}
+          >
+            <Ionicons name="scan-outline" size={20} color="#7c3aed" />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -165,6 +183,16 @@ const MyLibrary = () => {
       </SafeAreaView>
 
       <View style={styles.content}>{renderContent()}</View>
+
+      <Modal visible={showFaceCapture} transparent={false} animationType="slide">
+        <FaceCaptureScreen
+          onCapture={() => {
+            setShowFaceCapture(false);
+            Alert.alert('Verified', 'Face verification completed!');
+          }}
+          onClose={() => setShowFaceCapture(false)}
+        />
+      </Modal>
     </View>
   );
 };

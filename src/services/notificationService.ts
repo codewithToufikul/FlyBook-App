@@ -97,12 +97,12 @@ class NotificationService {
   handleNotificationNavigation(remoteMessage: any) {
     if (!remoteMessage?.data) return;
 
-    const { type, senderId, senderName, postId } = remoteMessage.data;
+    const { type, senderId, senderName, postId, hospitalTab, conversationId } = remoteMessage.data;
 
     switch (type) {
       case 'MESSAGE':
         if (senderId) {
-          this.navigateNested('Home', 'ChatRoom', {
+          NavigationService.navigate('ChatRoom' as any, {
             chatUser: {
               _id: senderId,
               name: senderName || 'User',
@@ -146,6 +146,75 @@ class NotificationService {
         if (senderId) {
           this.navigateNested('Home', 'UserProfile', { userId: senderId });
         }
+        break;
+
+      // 🏥 Hospital Notifications — all variants
+      case 'hospital_ticket':
+      case 'HOSPITAL_TICKET':
+      case 'MY_HOSPITAL_TICKET':
+        // Ticket ready — go to My Tickets tab
+        this.navigateNested('Home', 'Communities', {
+          screen: 'SocialResponse',
+          params: {
+            initialTab: 'hospital',
+            hospitalTab: 'tickets',
+          },
+        });
+        break;
+
+      case 'hospital_message':
+      case 'hospital_suggestion':
+      case 'HOSPITAL_CONSULTATION':
+        // Admin message or suggestion — go to Live Consultation tab
+        this.navigateNested('Home', 'Communities', {
+          screen: 'SocialResponse',
+          params: {
+            initialTab: 'hospital',
+            hospitalTab: hospitalTab || 'consultation',
+          },
+        });
+        break;
+
+      case 'hospital_status_change':
+        // Session closed — go to consultation tab
+        this.navigateNested('Home', 'Communities', {
+          screen: 'SocialResponse',
+          params: {
+            initialTab: 'hospital',
+            hospitalTab: 'consultation',
+          },
+        });
+        break;
+
+      case 'SOCIAL_APPOINTMENT':
+        this.navigateNested('Home', 'Communities', {
+          screen: 'SocialResponse',
+          params: { initialTab: 'dashboard' },
+        });
+        break;
+
+      case 'SOCIAL_APPOINTMENT_UPDATE':
+        this.navigateNested('Home', 'Communities', {
+          screen: 'SocialResponse',
+          params: { initialTab: 'appointments' },
+        });
+        break;
+
+      case 'order':
+      case 'ORDER_STATUS':
+      case 'MARKETPLACE_ORDER':
+      case 'order_update':
+        this.navigateNested('Home', 'Marketplace', {
+          screen: 'MarketUser',
+          params: { initialTab: 'orders' },
+        });
+        break;
+
+      case 'vault_alarm':
+        this.navigateNested('Home', 'Communities', {
+          screen: 'PrescriptionVault',
+          params: { mode: 'patient' },
+        });
         break;
 
       case 'transfer_received':
@@ -192,6 +261,14 @@ class NotificationService {
           'bookReturn',
           'bookTransferReq',
         ].includes(type || '');
+        const isHospitalEvent = [
+          'hospital_ticket',
+          'hospital_message',
+          'hospital_suggestion',
+          'hospital_status_change',
+          'HOSPITAL_TICKET',
+          'HOSPITAL_CONSULTATION',
+        ].includes(type || '');
 
         let toastType = 'socialNotification';
         if (isMessage) {
@@ -216,6 +293,8 @@ class NotificationService {
             remoteMessage.notification?.title ||
             (isMessage
               ? 'New Message'
+              : isHospitalEvent
+              ? '🏥 Hospital Update'
               : isBookEvent
               ? 'Library Update'
               : 'Notification'),
@@ -228,7 +307,7 @@ class NotificationService {
             }
             Toast.hide();
           },
-          visibilityTime: isBookEvent ? 5000 : 4000,
+          visibilityTime: isHospitalEvent ? 6000 : isBookEvent ? 5000 : 4000,
           autoHide: true,
           topOffset: 50,
         });

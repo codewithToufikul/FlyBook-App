@@ -143,6 +143,24 @@ export default function NotificationScreen() {
             case 'onindoReq': return 'New Onindo Request';
             case 'onindoTransfer': return 'Onindo Book Transferred';
             case 'onindoReject': return 'Onindo Request Update';
+            case 'hospital_ticket':
+            case 'HOSPITAL_TICKET':
+            case 'MY_HOSPITAL_TICKET':
+                return 'Hospital Ticket Ready';
+            case 'hospital_message':
+            case 'hospital_suggestion':
+            case 'HOSPITAL_CONSULTATION':
+                return 'Hospital Consultation Update';
+            case 'hospital_status_change':
+                return 'Consultation Session Update';
+            case 'SOCIAL_APPOINTMENT':
+                return 'New Appointment Request';
+            case 'SOCIAL_APPOINTMENT_UPDATE':
+                return 'Appointment Status Update';
+            case 'transfer_received':
+            case 'transfer_sent':
+            case 'withdraw_status':
+                return 'FlyWallet Update';
             default: return item.senderName || 'Notification';
         }
     };
@@ -172,10 +190,24 @@ export default function NotificationScreen() {
         }
 
         const type = getNotificationType(item);
-        const postId = item.data?.postId;
+        const postId = item.data?.postId || (item as any).postId;
         const senderId = getSenderId(item);
 
         switch (type) {
+            case 'MESSAGE':
+                if (senderId) {
+                    navigation.navigate('ChatRoom', {
+                        chatUser: {
+                            _id: senderId,
+                            name: item.senderName || item.data?.senderName || 'User',
+                            profileImage: item.senderProfile,
+                            isOnline: false,
+                        },
+                    });
+                } else {
+                    navigation.navigate('Home', { screen: 'Chats' });
+                }
+                break;
             case 'LIKE':
             case 'COMMENT':
             case 'OPINION_LIKE':
@@ -187,6 +219,7 @@ export default function NotificationScreen() {
             case 'FOLLOW':
             case 'PROFILE_VIEW':
             case 'FRIEND_REQUEST':
+            case 'FRIEND_ACCEPTED':
                 if (senderId) {
                     navigation.navigate('UserProfile', { userId: senderId });
                 }
@@ -202,6 +235,29 @@ export default function NotificationScreen() {
             case 'bookReturn':
             case 'bookReturnReq':
                 navigation.navigate('MyLibrary', { initialTab: 'bookRequests' });
+                break;
+            case 'hospital_ticket':
+            case 'HOSPITAL_TICKET':
+            case 'MY_HOSPITAL_TICKET':
+                navigation.navigate('Home', {
+                    screen: 'Communities',
+                    params: {
+                        screen: 'SocialResponse',
+                        params: { initialTab: 'hospital', hospitalTab: 'tickets' }
+                    }
+                });
+                break;
+            case 'hospital_message':
+            case 'hospital_suggestion':
+            case 'hospital_status_change':
+            case 'HOSPITAL_CONSULTATION':
+                navigation.navigate('Home', {
+                    screen: 'Communities',
+                    params: {
+                        screen: 'SocialResponse',
+                        params: { initialTab: 'hospital', hospitalTab: item.data?.hospitalTab || 'consultation' }
+                    }
+                });
                 break;
             case 'SOCIAL_APPOINTMENT':
                 navigation.navigate('Home', { 
@@ -219,6 +275,33 @@ export default function NotificationScreen() {
                         screen: 'SocialResponse', 
                         params: { initialTab: 'appointments' } 
                     } 
+                });
+                break;
+            case 'transfer_received':
+            case 'transfer_sent':
+            case 'withdraw_status':
+            case 'referral':
+                navigation.navigate('Home', { screen: 'Wallet' });
+                break;
+            case 'order':
+            case 'ORDER_STATUS':
+            case 'MARKETPLACE_ORDER':
+            case 'order_update':
+                navigation.navigate('Home', {
+                    screen: 'Marketplace',
+                    params: {
+                        screen: 'MarketUser',
+                        params: { initialTab: 'orders' }
+                    }
+                });
+                break;
+            case 'vault_alarm':
+                navigation.navigate('Home', {
+                    screen: 'Communities',
+                    params: {
+                        screen: 'PrescriptionVault',
+                        params: { mode: 'patient' }
+                    }
                 });
                 break;
             case 'onindoReq':
@@ -294,6 +377,18 @@ export default function NotificationScreen() {
                 return <View className={`p-2 rounded-full ${isDark ? 'bg-purple-900/40' : 'bg-purple-100'}`}><Ionicons name="calendar" size={12} color="#a855f7" /></View>;
             case 'SOCIAL_APPOINTMENT_UPDATE':
                 return <View className={`p-2 rounded-full ${isDark ? 'bg-green-900/40' : 'bg-green-100'}`}><Ionicons name="checkmark-circle" size={12} color="#22c55e" /></View>;
+            case 'hospital_ticket':
+            case 'HOSPITAL_TICKET':
+            case 'MY_HOSPITAL_TICKET':
+            case 'hospital_message':
+            case 'hospital_suggestion':
+            case 'hospital_status_change':
+            case 'HOSPITAL_CONSULTATION':
+                return <View className={`p-2 rounded-full ${isDark ? 'bg-emerald-900/40' : 'bg-emerald-100'}`}><Ionicons name="medkit" size={12} color="#10b981" /></View>;
+            case 'transfer_received':
+            case 'transfer_sent':
+            case 'withdraw_status':
+                return <View className={`p-2 rounded-full ${isDark ? 'bg-amber-900/40' : 'bg-amber-100'}`}><Ionicons name="wallet" size={12} color="#f59e0b" /></View>;
             default:
                 return <View className={`p-2 rounded-full ${isDark ? 'bg-teal-900/40' : 'bg-teal-100'}`}><Ionicons name="notifications" size={12} color={isDark ? "#2dd4bf" : "#0f766e"} /></View>;
         }

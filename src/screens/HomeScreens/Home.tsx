@@ -409,6 +409,7 @@ const PostCard = ({
   const commentCount = item.comments?.length || 0;
 
   const [translatedText, setTranslatedText] = useState('');
+  const [translatedTitle, setTranslatedTitle] = useState('');
   const [showTranslated, setShowTranslated] = useState(false);
   const [isTranslating, setIsTranslating] = useState(false);
 
@@ -420,15 +421,15 @@ const PostCard = ({
       return;
     }
 
-    if (translatedText) {
+    if (translatedText || translatedTitle) {
       setShowTranslated(true);
       return;
     }
 
-    const originalText =
-      item.postText || item.message;
+    const titleToTranslate = item.title?.trim();
+    const bodyToTranslate = (item.postText || item.message)?.trim();
 
-    if (!originalText) return;
+    if (!titleToTranslate && !bodyToTranslate) return;
 
     try {
       setIsTranslating(true);
@@ -457,29 +458,34 @@ const PostCard = ({
         'targetLang'
       );
 
-      // Translate API call
-      const translateResponse =
-        await post<{ translation?: string }>(
-          '/api/translate',
-          {
-            text: originalText,
-            targetLang,
-          }
-        );
+      // Translate title and body in parallel
+      const [titleRes, bodyRes] = await Promise.all([
+        titleToTranslate
+          ? post<{ translation?: string }>('/api/translate', { text: titleToTranslate, targetLang })
+          : Promise.resolve(null),
+        bodyToTranslate
+          ? post<{ translation?: string }>('/api/translate', { text: bodyToTranslate, targetLang })
+          : Promise.resolve(null),
+      ]);
 
-      if (translateResponse?.translation) {
-        setTranslatedText(
-          translateResponse.translation
-        );
+      let hasTranslated = false;
 
+      if (titleRes?.translation) {
+        setTranslatedTitle(titleRes.translation);
+        hasTranslated = true;
+      }
+
+      if (bodyRes?.translation) {
+        setTranslatedText(bodyRes.translation);
+        hasTranslated = true;
+      }
+
+      if (hasTranslated) {
         setShowTranslated(true);
-
         Toast.show({
           type: 'success',
-          text1:
-            'Translated successfully!',
+          text1: 'Translated successfully!',
         });
-
       } else {
         Toast.show({
           type: 'error',
@@ -522,7 +528,7 @@ const PostCard = ({
       </View>
 
       <Text style={[styles.title, isDark && { color: '#f8fafc' }]} numberOfLines={2}>
-        {item.title}
+        {showTranslated && translatedTitle ? translatedTitle : item.title}
       </Text>
 
       {(item.postText || item.message) ? (

@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   rightSection: {
-    width: 40,
+    minWidth: 40,
     alignItems: 'flex-end',
   },
   menuButton: {

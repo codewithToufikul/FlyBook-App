@@ -7,6 +7,8 @@ import {
   StatusBar,
   Image,
   ScrollView,
+  Modal,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -17,8 +19,10 @@ import { useTheme } from '../../contexts/ThemeContext';
 import OnindoAllBooks from './OnindoAllBooks';
 import OnindoMyBooks from './OnindoMyBooks';
 import OnindoBookRequests from './OnindoBookRequests';
+import TransferHistory from './TransferHistory';
+import { FaceCaptureScreen } from './FaceCaptureScreen';
 
-type TabKey = 'allBooks' | 'myBooks' | 'requests';
+type TabKey = 'allBooks' | 'myBooks' | 'requests' | 'transfers';
 
 interface Tab {
   key: TabKey;
@@ -30,6 +34,7 @@ const TABS: Tab[] = [
   { key: 'allBooks', label: 'All Books', icon: 'library' },
   { key: 'myBooks', label: 'My Books', icon: 'bookmark' },
   { key: 'requests', label: 'Requests', icon: 'git-pull-request' },
+  { key: 'transfers', label: 'Transfers', icon: 'swap-horizontal' },
 ];
 
 const OnindoLibrary = () => {
@@ -41,6 +46,7 @@ const OnindoLibrary = () => {
   const [activeTab, setActiveTab] = useState<TabKey>(
     (route.params?.initialTab as TabKey) || 'allBooks',
   );
+  const [showFaceCapture, setShowFaceCapture] = useState(false);
 
   useEffect(() => {
     if (route.params?.initialTab) {
@@ -63,6 +69,8 @@ const OnindoLibrary = () => {
         return <OnindoMyBooks />;
       case 'requests':
         return <OnindoBookRequests />;
+      case 'transfers':
+        return <TransferHistory />;
       default:
         return <OnindoAllBooks />;
     }
@@ -104,12 +112,32 @@ const OnindoLibrary = () => {
             </View>
           </View>
 
-          <TouchableOpacity
-            onPress={() => navigation.navigate('AddOnindoBook')}
-            style={[styles.iconBtn, { backgroundColor: btnBg }]}
-          >
-            <Ionicons name="add" size={26} color={activeColor} />
-          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <TouchableOpacity
+              onPress={() => navigation.navigate('NearBooks')}
+              style={[styles.iconBtn, { backgroundColor: btnBg, width: 34, height: 34 }]}
+            >
+              <Ionicons name="map-outline" size={18} color="#0D9488" />
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setShowFaceCapture(true)}
+              style={[styles.iconBtn, { backgroundColor: btnBg, width: 34, height: 34 }]}
+            >
+              <Ionicons name="scan-outline" size={18} color="#7c3aed" />
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => navigation.navigate('BreachOfContract')}
+              style={[styles.iconBtn, { backgroundColor: isDark ? 'rgba(239,68,68,0.15)' : '#FEE2E2', width: 34, height: 34 }]}
+            >
+              <Ionicons name="shield" size={18} color="#ef4444" />
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => navigation.navigate('AddOnindoBook')}
+              style={[styles.iconBtn, { backgroundColor: btnBg, width: 34, height: 34 }]}
+            >
+              <Ionicons name="add" size={22} color={activeColor} />
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Tab Bar */}
@@ -169,6 +197,16 @@ const OnindoLibrary = () => {
       </SafeAreaView>
 
       <View style={styles.content}>{renderContent()}</View>
+
+      <Modal visible={showFaceCapture} transparent={false} animationType="slide">
+        <FaceCaptureScreen
+          onCapture={() => {
+            setShowFaceCapture(false);
+            Alert.alert('Verified', 'Face verification completed!');
+          }}
+          onClose={() => setShowFaceCapture(false)}
+        />
+      </Modal>
     </View>
   );
 };

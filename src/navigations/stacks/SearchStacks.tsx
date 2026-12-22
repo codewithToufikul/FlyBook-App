@@ -10,6 +10,7 @@ import UserFriends from "../../screens/HomeScreens/UserFriends";
 import ReportProfile from "../../screens/HomeScreens/ReportProfile";
 import FullImageViewer from "../../screens/HomeScreens/FullImageViewer";
 import UserLibrary from "../../screens/LibraryScreens/UserLibrary";
+import MiniAppWebView from "../../screens/SearchScreens/MiniAppWebView";
 
 
 const Stack = createNativeStackNavigator();
@@ -36,6 +37,7 @@ const SearchStack = () => {
       <Stack.Screen name="ReportProfile" component={ReportProfile} options={{ headerShown: false, presentation: 'modal' }} />
       <Stack.Screen name="FullImageViewer" component={FullImageViewer} options={{ headerShown: false, animation: 'fade' }} />
       <Stack.Screen name="UserLibrary" component={UserLibrary} options={{ headerShown: false }} />
+      <Stack.Screen name="MiniAppWebView" component={MiniAppWebView} options={{ headerShown: false }} />
 
     </Stack.Navigator>
   )

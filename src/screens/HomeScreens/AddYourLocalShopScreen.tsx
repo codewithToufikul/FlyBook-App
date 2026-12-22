@@ -210,10 +210,11 @@ const AddYourLocalShopScreen = () => {
 
     return (
         <View style={[styles.container, isDark && { backgroundColor: '#0F172A' }]}>
-            <LinearGradient
-                colors={isDark ? ['#0F172A', '#1E293B'] : ['#4F46E5', '#6366F1']}
-                style={styles.header}
-            >
+            <View style={styles.header}>
+                <LinearGradient
+                    colors={isDark ? ['#0F172A', '#1E293B'] : ['#4F46E5', '#6366F1']}
+                    style={[StyleSheet.absoluteFill, { borderBottomLeftRadius: 30, borderBottomRightRadius: 30 }]}
+                />
                 <View style={styles.headerContent}>
                     <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
                         <Ionicons name="arrow-back" size={24} color="#FFF" />
@@ -223,7 +224,7 @@ const AddYourLocalShopScreen = () => {
                         <Text style={styles.headerSubtitle}>Submit your shop for partner listing</Text>
                     </View>
                 </View>
-            </LinearGradient>
+            </View>
 
             <KeyboardAvoidingView
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}

@@ -219,7 +219,6 @@ const CreateOpinion = () => {
 
             const response = await post<{ success: boolean; message?: string }>('/opinion/post', postData);
             if (response?.success) {
-                Toast.show({ type: 'success', text1: '✓ Opinion posted!' });
                 navigation.goBack();
             } else {
                 throw new Error(response?.message || 'Failed to create post');
@@ -308,8 +307,8 @@ const CreateOpinion = () => {
                     style={[
                         styles.postBtn,
                         {
-                            backgroundColor: canPost 
-                                ? '#0D9488' 
+                            backgroundColor: canPost
+                                ? '#0D9488'
                                 : (isDark ? '#1e293b' : '#e2e8f0')
                         }
                     ]}

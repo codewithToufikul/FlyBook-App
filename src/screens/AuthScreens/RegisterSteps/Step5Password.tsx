@@ -18,7 +18,7 @@ const Step5Password = () => {
   const route = useRoute();
   const { loginUser } = useAuth();
   const { isDark } = useTheme();
-  const { firstName, lastName, email, phone, referrerUsername, firebaseToken, smsVerificationToken } = route.params as any;
+  const { firstName, lastName, email, phone, referrerUsername, firebaseToken, smsVerificationToken, emailVerificationToken } = route.params as any;
 
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -53,7 +53,8 @@ const Step5Password = () => {
         userLocation,
         referrerUsername: referrerUsername || '',
         firebaseToken,
-        smsVerificationToken
+        smsVerificationToken,
+        emailVerificationToken,
       });
       if (response.success && response.token) {
         if (response.user) await loginUser(response.user);
