@@ -1,5 +1,5 @@
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import OpinionHome from "../../screens/OpinionScreens/OpinionHome";
+import JournalHome from "../../screens/HomeScreens/Home";
 import CreateOpinion from "../../screens/OpinionScreens/CreateOpinion";
 import OpinionDetails from "../../screens/OpinionScreens/OpinionDetails";
 import EditOpinion from "../../screens/OpinionScreens/EditOpinion";
@@ -16,7 +16,9 @@ const Stack = createNativeStackNavigator();
 export default function OpinionStack() {
     return (
         <Stack.Navigator>
-            <Stack.Screen options={{ headerShown: false, title: "Opinions" }} name="Opinion" component={OpinionHome} />
+            {/* Journal: the former Home feed now lives in this tab. Route name
+                stays "Opinion" for compatibility; label/title say Journal. */}
+            <Stack.Screen options={{ headerShown: false, title: "Journal" }} name="Opinion" component={JournalHome} />
             <Stack.Screen name="CreateOpinion"
                 component={CreateOpinion}
                 options={{

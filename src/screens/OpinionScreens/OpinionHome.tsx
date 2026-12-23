@@ -25,7 +25,6 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { get, post, del } from '../../services/api';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import LinearGradient from 'react-native-linear-gradient';
 import Toast from 'react-native-toast-message';
 import Clipboard from '@react-native-clipboard/clipboard';
 import TobNav from '../../components/TobNav';
@@ -33,6 +32,7 @@ import PostSkeleton from '../../components/PostSkeleton';
 import VideoPlayer from '../../components/VideoPlayer';
 import { countryToLanguage } from '../../utils/countryToLanguage';
 import { openPdfLink } from '../../utils/openLink';
+import { colors, darkColors, layout, radius, spacing } from '../../theme';
 
 const { width } = Dimensions.get('window');
 
@@ -322,13 +322,15 @@ const OpinionHome = () => {
     const flatListRef = React.useRef<FlatList>(null);
     useScrollToTop(flatListRef);
 
-    const bg = isDark ? '#070d1a' : '#f0f4f8';
-    const cardBg = isDark ? '#111827' : '#ffffff';
-    const borderColor = isDark ? '#1e293b' : '#f1f5f9';
-    const textPrimary = isDark ? '#f1f5f9' : '#0f172a';
-    const textSecondary = isDark ? '#64748b' : '#94a3b8';
-    const textMuted = isDark ? '#475569' : '#cbd5e1';
-    const inputBg = isDark ? '#1a2332' : '#f8fafc';
+    // Direction B theme tokens (Opinion is now the front of the app)
+    const c = isDark ? darkColors : colors;
+    const bg = c.background;
+    const cardBg = c.card;
+    const borderColor = c.borderBlue;
+    const textPrimary = c.text;
+    const textSecondary = c.textMuted;
+    const textMuted = c.textFaint;
+    const inputBg = c.inputBg;
 
     const { data, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage, refetch, isRefetching } =
         useInfiniteQuery({
@@ -446,8 +448,8 @@ const OpinionHome = () => {
                             <Text style={[styles.metaText, { color: textSecondary }]}>  {p.date}  ·  {fmtTime(p.time)}</Text>
                             {p.channelName ? (
                                 <View style={styles.channelBadge}>
-                                    <Ionicons name="megaphone-outline" size={10} color={isDark ? '#14b8a6' : '#0D9488'} />
-                                    <Text style={[styles.channelBadgeText, { color: isDark ? '#14b8a6' : '#0D9488' }]}>
+                                    <Ionicons name="megaphone-outline" size={10} color={isDark ? '#14b8a6' : '#1450B4'} />
+                                    <Text style={[styles.channelBadgeText, { color: isDark ? '#38BDF8' : '#1450B4' }]}>
                                         {'  #' + p.channelName}
                                     </Text>
                                 </View>
@@ -466,7 +468,7 @@ const OpinionHome = () => {
                         {truncate(showTranslatedMap[p._id] && translatedTexts[p._id] ? translatedTexts[p._id] : p.description)}
                     </Text>
                     {p.description?.length > 220 && (
-                        <Text style={[styles.seeMore, { color: isDark ? '#38bdf8' : '#0D9488' }]}>See more</Text>
+                        <Text style={[styles.seeMore, { color: c.primary }]}>See more</Text>
                     )}
 
                     {p.description ? (
@@ -478,13 +480,13 @@ const OpinionHome = () => {
                             disabled={translatingMap[p._id]}
                             style={[
                                 styles.cardTranslateBtn,
-                                isDark && { backgroundColor: '#1e293b', borderColor: '#334155' }
+                                isDark && { backgroundColor: c.iconTile, borderColor: c.borderBlue }
                             ]}
                         >
                             {translatingMap[p._id] ? (
-                                <ActivityIndicator size="small" color="#0D9488" style={{ marginRight: 4 }} />
+                                <ActivityIndicator size="small" color="#1450B4" style={{ marginRight: 4 }} />
                             ) : (
-                                <Ionicons name="language-outline" size={14} color="#0D9488" style={{ marginRight: 4 }} />
+                                <Ionicons name="language-outline" size={14} color="#1450B4" style={{ marginRight: 4 }} />
                             )}
                             <Text style={styles.cardTranslateBtnText}>
                                 {translatingMap[p._id] ? "Translating..." : showTranslatedMap[p._id] ? "Show Original" : "Translate"}
@@ -539,9 +541,9 @@ const OpinionHome = () => {
                 {/* ── PDF ── */}
                 {p.pdf && (
                     <TouchableOpacity onPress={() => openPdf(p.pdf!)} style={[styles.pdfRow, { backgroundColor: inputBg, borderColor }]} activeOpacity={0.8}>
-                        <LinearGradient colors={['#ef4444', '#dc2626']} style={styles.pdfIconBox}>
+                        <View style={[styles.pdfIconBox, { backgroundColor: c.danger }]}>
                             <Ionicons name="document-text" size={20} color="#fff" />
-                        </LinearGradient>
+                        </View>
                         <View style={{ flex: 1, marginLeft: 10 }}>
                             <Text style={[styles.pdfTitle, { color: textPrimary }]}>Opinion Document</Text>
                             <Text style={[styles.pdfSub, { color: textSecondary }]}>Tap to view PDF</Text>
@@ -567,10 +569,6 @@ const OpinionHome = () => {
                 ) : (p.images && p.images.length === 1) || p.image ? (
                     <TouchableOpacity onPress={() => goDetail(p)} activeOpacity={0.95} style={styles.imgWrap}>
                         <Image source={{ uri: (p.images && p.images[0]) || p.image }} style={styles.postImg} resizeMode="cover" />
-                        <LinearGradient
-                            colors={['transparent', isDark ? 'rgba(0,0,0,0.35)' : 'rgba(0,0,0,0.15)']}
-                            style={StyleSheet.absoluteFill}
-                        />
                     </TouchableOpacity>
                 ) : null}
 
@@ -579,13 +577,13 @@ const OpinionHome = () => {
                     <View style={styles.videoWrap}>
                         {/* Label */}
                         <View style={styles.videoLabelRow}>
-                            <LinearGradient colors={['#f43f5e', '#e11d48']} style={styles.videoLabelDot} />
+                            <View style={[styles.videoLabelDot, { backgroundColor: c.danger }]} />
                             <Text style={[styles.videoLabelText, { color: textSecondary }]}>Video</Text>
                         </View>
                         <VideoPlayer
                             uri={p.video}
                             height={230}
-                            borderRadius={0}
+                            borderRadius={radius.md}
                             autoPlay={false}
                             onFullscreen={() => goDetail(p)}
                         />
@@ -595,9 +593,9 @@ const OpinionHome = () => {
                 {/* ── Stat Bar ── */}
                 <View style={[styles.statBar, { borderTopColor: borderColor }]}>
                     <View style={styles.statLeft}>
-                        <LinearGradient colors={['#f43f5e', '#ef4444']} style={styles.statHeart}>
+                        <View style={[styles.statHeart, { backgroundColor: c.danger }]}>
                             <Ionicons name="heart" size={11} color="#fff" />
-                        </LinearGradient>
+                        </View>
                         <Text style={[styles.statCount, { color: textSecondary }]}>{p.likes}</Text>
                     </View>
                     <View style={styles.statRight}>
@@ -663,6 +661,9 @@ const OpinionHome = () => {
                 backgroundColor="transparent"
                 translucent
             />
+            {/* Soft ambient blobs behind the glass feed */}
+            <View pointerEvents="none" style={[styles.blob, styles.blobTop, { backgroundColor: c.blobBlue }]} />
+            <View pointerEvents="none" style={[styles.blob, styles.blobMid, { backgroundColor: c.blobSky }]} />
             <TobNav />
 
             <FlatList
@@ -670,17 +671,21 @@ const OpinionHome = () => {
                 data={allPosts}
                 keyExtractor={item => item._id}
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={{ paddingTop: 8, paddingBottom: 112 }}
+                contentContainerStyle={{ paddingTop: spacing.sm, paddingBottom: layout.tabBarClearance + 6 }}
                 refreshControl={
                     <RefreshControl
                         refreshing={isRefetching}
                         onRefresh={refetch}
-                        tintColor={isDark ? '#38bdf8' : '#0D9488'}
-                        colors={['#0D9488']}
+                        tintColor={c.primary}
+                        colors={[c.primary]}
                     />
                 }
                 ListHeaderComponent={
                     <>
+                        <View style={styles.feedHeading}>
+                            <Text style={[styles.feedTitle, { color: textPrimary }]}>Opinion</Text>
+                            <Text style={[styles.feedSub, { color: textSecondary }]}>Share your thoughts with the community</Text>
+                        </View>
                         {/* ── Create Post Card ── */}
                         <View style={[styles.createCard, { backgroundColor: cardBg, borderColor }]}>
                             <View style={styles.createRow}>
@@ -739,30 +744,23 @@ const OpinionHome = () => {
                 ListFooterComponent={() =>
                     isFetchingNextPage ? (
                         <View style={{ paddingVertical: 24 }}>
-                            <ActivityIndicator size="small" color={isDark ? '#38bdf8' : '#0D9488'} />
+                            <ActivityIndicator size="small" color={c.primary} />
                         </View>
                     ) : null
                 }
                 ListEmptyComponent={
                     !isLoading ? (
                         <View style={styles.empty}>
-                            <LinearGradient
-                                colors={isDark ? ['#1e293b', '#111827'] : ['#f0f9ff', '#e0f2fe']}
-                                style={styles.emptyIconBox}
-                            >
-                                <Ionicons name="chatbubbles-outline" size={44} color={isDark ? '#334155' : '#bae6fd'} />
-                            </LinearGradient>
+                            <View style={[styles.emptyIconBox, { backgroundColor: c.iconTile }]}>
+                                <Ionicons name="chatbubbles-outline" size={44} color={c.primary} />
+                            </View>
                             <Text style={[styles.emptyTitle, { color: textPrimary }]}>No opinions yet</Text>
                             <Text style={[styles.emptySub, { color: textSecondary }]}>Be the first to share your thoughts!</Text>
                             <TouchableOpacity onPress={() => navigation.navigate('CreateOpinion')} activeOpacity={0.8}>
-                                <LinearGradient
-                                    colors={isDark ? ['#0f766e', '#0D9488'] : ['#0D9488', '#0f766e']}
-                                    style={styles.emptyBtn}
-                                    start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
-                                >
+                                <View style={[styles.emptyBtn, { backgroundColor: c.primary }]}>
                                     <Ionicons name="add" size={18} color="#fff" />
                                     <Text style={styles.emptyBtnText}>Create Opinion</Text>
-                                </LinearGradient>
+                                </View>
                             </TouchableOpacity>
                         </View>
                     ) : null
@@ -776,21 +774,25 @@ const OpinionHome = () => {
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-    root: {
-        flex: 1,
-    },
+    root: { flex: 1 },
+    blob: { position: 'absolute', borderRadius: radius.pill, opacity: 0.5 },
+    blobTop: { width: 230, height: 230, top: 120, right: -85 },
+    blobMid: { width: 200, height: 200, top: 480, left: -95 },
+    feedHeading: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },
+    feedTitle: { fontSize: 24, fontWeight: '800', letterSpacing: -0.5 },
+    feedSub: { fontSize: 13, fontWeight: '500', marginTop: 2 },
     // Create Card
     createCard: {
-        marginHorizontal: 12,
-        marginBottom: 10,
-        borderRadius: 20,
+        marginHorizontal: spacing.lg,
+        marginBottom: spacing.md,
+        borderRadius: radius.lg,
         borderWidth: 1,
         overflow: 'hidden',
-        shadowColor: '#000',
+        shadowColor: '#1450B4',
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.06,
         shadowRadius: 12,
-        elevation: 4,
+        elevation: 0, // translucent glass + elevation = white box on Android
     },
     createRow: {
         flexDirection: 'row',
@@ -839,16 +841,16 @@ const styles = StyleSheet.create({
     },
     // Post Card
     card: {
-        marginHorizontal: 12,
-        marginBottom: 12,
-        borderRadius: 20,
+        marginHorizontal: spacing.lg,
+        marginBottom: spacing.lg,
+        borderRadius: radius.lg,
         borderWidth: 1,
         overflow: 'hidden',
-        shadowColor: '#000',
+        shadowColor: '#1450B4',
         shadowOffset: { width: 0, height: 6 },
         shadowOpacity: 0.07,
         shadowRadius: 14,
-        elevation: 5,
+        elevation: 0, // translucent glass + elevation = white box on Android
     },
     authorRow: {
         flexDirection: 'row',
@@ -870,8 +872,8 @@ const styles = StyleSheet.create({
         inset: -2,
         borderRadius: 25,
         borderWidth: 2,
-        borderColor: '#0D9488',
-        opacity: 0.6,
+        borderColor: '#38BDF8',
+        opacity: 0.9,
     },
     onlineDot: {
         position: 'absolute',
@@ -901,7 +903,7 @@ const styles = StyleSheet.create({
     channelBadge: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: 'rgba(13,148,136,0.1)',
+        backgroundColor: 'rgba(20,80,180,0.10)',
         borderRadius: 6,
         paddingHorizontal: 5,
         paddingVertical: 2,
@@ -960,20 +962,20 @@ const styles = StyleSheet.create({
     imgWrap: {
         position: 'relative',
         overflow: 'hidden',
+        marginHorizontal: 14,
+        marginBottom: 12,
+        borderRadius: radius.md,
     },
-    postImg: {
-        width: '100%',
-        height: 300,
-    },
+    postImg: { width: '100%', height: 280 },
     multiImgWrap: {
-        width: width - 24,
-        height: 300,
+        width: width - 60,
+        height: 280,
         overflow: 'hidden',
+        marginHorizontal: 14,
+        marginBottom: 12,
+        borderRadius: radius.md,
     },
-    multiPostImg: {
-        width: width - 24,
-        height: 300,
-    },
+    multiPostImg: { width: width - 60, height: 280 },
     imgBadge: {
         position: 'absolute',
         top: 12,
@@ -990,13 +992,16 @@ const styles = StyleSheet.create({
     },
     videoWrap: {
         overflow: 'hidden',
+        marginHorizontal: 14,
+        marginBottom: 12,
+        borderRadius: radius.md,
     },
     videoLabelRow: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 7,
-        paddingHorizontal: 14,
-        paddingTop: 12,
+        paddingHorizontal: 2,
+        paddingTop: 2,
         paddingBottom: 8,
     },
     videoLabelDot: {
@@ -1190,18 +1195,18 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         alignSelf: 'flex-start',
-        backgroundColor: '#F3F4F6',
-        paddingVertical: 4,
-        paddingHorizontal: 8,
-        borderRadius: 12,
+        backgroundColor: '#E4EDFB',
+        paddingVertical: 5,
+        paddingHorizontal: 10,
+        borderRadius: radius.pill,
         borderWidth: 1,
-        borderColor: '#E5E7EB',
-        marginTop: 6,
+        borderColor: 'rgba(20,80,180,0.14)',
+        marginTop: 8,
     },
     cardTranslateBtnText: {
-        fontSize: 11,
-        fontWeight: '600',
-        color: '#0D9488',
+        fontSize: 12,
+        fontWeight: '700',
+        color: '#1450B4',
     },
 });
 

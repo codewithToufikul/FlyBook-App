@@ -31,14 +31,16 @@ const withErrorBoundary = (Component: React.ComponentType<any>, name: string) =>
 const SafeNearBooks = withErrorBoundary(NearByBookStack, 'Near Books');
 const SafeNotifications = withErrorBoundary(NotificationStack, 'Notifications');
 const SafeSearch = withErrorBoundary(SearchStack, 'Search');
-const SafeOpinion = withErrorBoundary(OpinionStack, 'Opinions');
+// Route name stays 'Opinion' for compatibility; it now hosts the
+// Journal (the former Home feed), so the tab label/icon say Journal.
+const SafeOpinion = withErrorBoundary(OpinionStack, 'Journal');
 const SafeHome = withErrorBoundary(HomeStack, 'Home');
 
 const TAB_ICONS: Record<string, string> = {
     NearBooks: 'location-outline',
     Notifications: 'notifications-outline',
     Search: 'search-outline',
-    Opinion: 'document-text-outline',
+    Opinion: 'journal-outline',
     Home: 'home-outline',
 };
 
@@ -179,7 +181,7 @@ export default function MainTabs() {
             <Tab.Screen name="NearBooks" component={SafeNearBooks} />
             <Tab.Screen name="Notifications" component={SafeNotifications} />
             <Tab.Screen name="Search" component={SafeSearch} />
-            <Tab.Screen name="Opinion" component={SafeOpinion} />
+            <Tab.Screen name="Opinion" component={SafeOpinion} options={{ tabBarLabel: 'Journal' }} />
             <Tab.Screen name="Home" component={SafeHome} />
         </Tab.Navigator>
     );

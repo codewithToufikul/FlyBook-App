@@ -834,6 +834,12 @@ const Home = () => {
               colors={[c.primary]}
             />
           }
+          ListHeaderComponent={
+            <View style={styles.journalHeading}>
+              <Text style={[styles.journalTitle, { color: c.text }]}>Journal</Text>
+              <Text style={[styles.journalSub, { color: c.textMuted }]}>Stories, books and ideas from FlyBook</Text>
+            </View>
+          }
           ListEmptyComponent={
             <EmptyState
               activeCategory={activeCategory}
@@ -889,6 +895,9 @@ const styles = StyleSheet.create({
   // Extra bottom padding so the last card clears the floating tab pill
   listContent: { paddingHorizontal: spacing.lg, paddingTop: 12, paddingBottom: layout.tabBarClearance + 6, flexGrow: 1 },
   separator: { height: 14 },
+  journalHeading: { paddingBottom: spacing.md },
+  journalTitle: { fontSize: 24, fontWeight: '800', letterSpacing: -0.5 },
+  journalSub: { fontSize: 13, fontWeight: '500', marginTop: 2 },
 
   // Glass surface itself comes from GlassCard; this only adds padding
   card: { padding: spacing.lg },

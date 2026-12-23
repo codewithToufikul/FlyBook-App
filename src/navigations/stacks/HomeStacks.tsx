@@ -1,6 +1,8 @@
 
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import Home from '../../screens/HomeScreens/Home';
+import OpinionHome from '../../screens/OpinionScreens/OpinionHome';
+import CreateOpinion from '../../screens/OpinionScreens/CreateOpinion';
+import FullImageViewer from '../../screens/HomeScreens/FullImageViewer';
 import Chats from '../../screens/HomeScreens/Chats';
 import Profile from '../../screens/HomeScreens/Profile';
 import PostDetails from '../../screens/HomeScreens/PostDetails';
@@ -39,7 +41,11 @@ const Stack = createNativeStackNavigator();
 export default function HomeStack() {
     return (
         <Stack.Navigator screenOptions={{ headerShown: false }} >
-            <Stack.Screen name="HomeScreen" component={Home} />
+            {/* Opinion is now the front of the app (Home tab). Route names are
+                kept so drawer/notification/TobNav navigation keeps working. */}
+            <Stack.Screen name="HomeScreen" component={OpinionHome} />
+            <Stack.Screen name="CreateOpinion" component={CreateOpinion} options={{ presentation: 'modal', animation: 'slide_from_bottom', headerShown: false, title: 'Create Opinion' }} />
+            <Stack.Screen name="FullImageViewer" component={FullImageViewer} options={{ headerShown: false, animation: 'fade' }} />
             <Stack.Screen name="Chats" component={Chats} />
             <Stack.Screen name="Profile" component={Profile} />
             <Stack.Screen name="PostDetails" component={PostDetails} />
