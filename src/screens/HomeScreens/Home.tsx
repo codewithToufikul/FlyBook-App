@@ -834,12 +834,6 @@ const Home = () => {
               colors={[c.primary]}
             />
           }
-          ListHeaderComponent={
-            <View style={styles.journalHeading}>
-              <Text style={[styles.journalTitle, { color: c.text }]}>Journal</Text>
-              <Text style={[styles.journalSub, { color: c.textMuted }]}>Stories, books and ideas from FlyBook</Text>
-            </View>
-          }
           ListEmptyComponent={
             <EmptyState
               activeCategory={activeCategory}

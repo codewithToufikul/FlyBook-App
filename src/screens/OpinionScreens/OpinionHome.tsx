@@ -682,10 +682,6 @@ const OpinionHome = () => {
                 }
                 ListHeaderComponent={
                     <>
-                        <View style={styles.feedHeading}>
-                            <Text style={[styles.feedTitle, { color: textPrimary }]}>Opinion</Text>
-                            <Text style={[styles.feedSub, { color: textSecondary }]}>Share your thoughts with the community</Text>
-                        </View>
                         {/* ── Create Post Card ── */}
                         <View style={[styles.createCard, { backgroundColor: cardBg, borderColor }]}>
                             <View style={styles.createRow}>
