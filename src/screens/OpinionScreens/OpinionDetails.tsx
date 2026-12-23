@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
     View,
     Text,
@@ -23,12 +23,13 @@ import { useRoute, useNavigation } from '@react-navigation/native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
-import { layout } from '../../theme';
+import { layout, lightColors, darkColors, shadow } from '../../theme';
+import ReactionButton from '../../components/ui/ReactionButton';
+import { useReactions, ReactionKey } from '../../components/ui/reactions';
 import { get, post } from '../../services/api';
 import Toast from 'react-native-toast-message';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import LinearGradient from 'react-native-linear-gradient';
 import VideoPlayer from '../../components/VideoPlayer';
 import DeviceInfo from 'react-native-device-info';
 import { countryToLanguage } from '../../utils/countryToLanguage';
@@ -163,26 +164,26 @@ const ShareSheet = ({
     return (
         <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
             <Pressable style={styles.modalOverlay} onPress={onClose}>
-                <View style={[styles.bottomSheet, isDark && { backgroundColor: '#1e293b' }]}>
-                    <View style={[styles.sheetHandle, isDark && { backgroundColor: '#334155' }]} />
-                    <Text style={[styles.sheetTitle, isDark && { color: '#f8fafc' }]}>Share Opinion</Text>
+                <View style={[styles.bottomSheet, isDark && { backgroundColor: '#131F33' }]}>
+                    <View style={[styles.sheetHandle, isDark && { backgroundColor: '#22334F' }]} />
+                    <Text style={[styles.sheetTitle, isDark && { color: '#F2F6FC' }]}>Share Opinion</Text>
                     <View style={styles.sheetOptions}>
                         {shareOptions.map((option) => (
                             <TouchableOpacity
                                 key={option.id}
-                                style={[styles.sheetOptionList, isDark && { borderBottomColor: '#334155' }]}
+                                style={[styles.sheetOptionList, isDark && { borderBottomColor: '#22334F' }]}
                                 onPress={option.action}
                             >
                                 <View style={[styles.optionIconCircle, { backgroundColor: option.color + '15' }]}>
                                     <Ionicons name={option.icon} size={20} color={option.color} />
                                 </View>
-                                <Text style={[styles.optionLabelList, isDark && { color: '#cbd5e1' }]}>{option.label}</Text>
-                                <Ionicons name="chevron-forward" size={16} color={isDark ? '#475569' : '#DDD'} />
+                                <Text style={[styles.optionLabelList, isDark && { color: '#C7D5EA' }]}>{option.label}</Text>
+                                <Ionicons name="chevron-forward" size={16} color={isDark ? '#64748F' : '#DDD'} />
                             </TouchableOpacity>
                         ))}
                     </View>
                     <TouchableOpacity
-                        style={[styles.cancelButton, isDark && { backgroundColor: '#334155' }]}
+                        style={[styles.cancelButton, isDark && { backgroundColor: '#22334F' }]}
                         onPress={onClose}
                     >
                         <Text style={styles.cancelButtonText}>Cancel</Text>
@@ -374,39 +375,76 @@ const OpinionDetails = () => {
 
     const isLiked = user && postData?.likedBy?.includes(user._id);
 
+    const c = isDark ? darkColors : lightColors;
+    const { getReaction, setReaction } = useReactions('opinion');
+    const inputRef = useRef<TextInput>(null);
+
+    // Tap: default like toggle (clears custom reaction when unliking).
+    const handleTapLike = () => {
+        if (!postData) return;
+        if (isLiked) setReaction(postData._id, null);
+        handleLike();
+    };
+    // Long-press pick: same reaction again removes it; new one likes if needed.
+    const handleReact = (key: ReactionKey) => {
+        if (!postData) return;
+        if (isLiked && getReaction(postData._id) === key) {
+            setReaction(postData._id, null);
+            handleLike();
+            return;
+        }
+        setReaction(postData._id, key);
+        if (!isLiked) handleLike();
+    };
+
+    const postText = postData
+        ? (showTranslated && translatedText ? translatedText : (postData.description || postData.postText || ''))
+        : '';
+    const mediaHeight = Math.round(Math.min(360, (width - 56) * 0.86));
+
+    const goAuthor = (uid?: string) => {
+        if (!uid) return;
+        if (uid !== user?._id) {
+            (navigation as any).push('UserProfile', { userId: uid });
+        } else {
+            (navigation as any).navigate('Home', { screen: 'Profile' });
+        }
+    };
+
     return (
-        <View style={[styles.container, { paddingTop: insets.top }, isDark && { backgroundColor: '#0f172a' }]}>
+        <View style={[styles.container, { paddingTop: insets.top, backgroundColor: c.background }]}>
             <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor="transparent" translucent />
+            <View style={[styles.blob, styles.blobTop, { backgroundColor: c.blobSky }]} />
+            <View style={[styles.blob, styles.blobLeft, { backgroundColor: c.blobBlue }]} />
 
             {/* Header */}
-            <View style={[styles.header, isDark && { backgroundColor: '#0f172a', borderBottomColor: '#1e293b' }]}>
-                <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-                    <View style={[styles.navIconCircle, isDark && { backgroundColor: '#1e293b' }]}>
-                        <Ionicons name="arrow-back" size={20} color={isDark ? "#f8fafc" : "#0f172a"} />
+            <View style={styles.header}>
+                <TouchableOpacity onPress={() => navigation.goBack()} activeOpacity={0.7}>
+                    <View style={[styles.navIconCircle, { backgroundColor: c.card, borderColor: c.borderBlue }]}>
+                        <Ionicons name="arrow-back" size={19} color={c.text} />
                     </View>
                 </TouchableOpacity>
-                <Text style={[styles.headerTitle, isDark && { color: '#f8fafc' }]} numberOfLines={1}>Opinion</Text>
-                <TouchableOpacity style={styles.backButton} onPress={() => setShareSheetVisible(true)}>
-                    <View style={[styles.navIconCircle, isDark && { backgroundColor: '#1e293b' }]}>
-                        <Ionicons name="share-social-outline" size={20} color={isDark ? "#f8fafc" : "#0f172a"} />
+                <Text style={[styles.headerTitle, { color: c.text }]} numberOfLines={1}>Opinion</Text>
+                <TouchableOpacity onPress={() => setShareSheetVisible(true)} activeOpacity={0.7}>
+                    <View style={[styles.navIconCircle, { backgroundColor: c.card, borderColor: c.borderBlue }]}>
+                        <Ionicons name="share-social-outline" size={18} color={c.text} />
                     </View>
                 </TouchableOpacity>
             </View>
 
             {isLoading && !postData ? (
                 <View style={styles.loaderContainer}>
-                    <ActivityIndicator size="large" color={isDark ? "#14b8a6" : "#0D9488"} />
+                    <ActivityIndicator size="large" color={c.primary} />
                 </View>
             ) : !postData ? (
                 <View style={styles.loaderContainer}>
-                    <View style={[styles.emptyIconCircle, isDark && { backgroundColor: '#1e293b' }]}>
-                        <Ionicons name="alert-circle-outline" size={48} color={isDark ? "#334155" : "#D1D5DB"} />
+                    <View style={[styles.emptyIconCircle, { backgroundColor: c.iconTile }]}>
+                        <Ionicons name="alert-circle-outline" size={30} color={c.textFaint} />
                     </View>
-                    <Text style={[styles.emptyTitle, isDark && { color: '#f8fafc' }]}>Opinion not found</Text>
-                    <TouchableOpacity onPress={() => navigation.goBack()} style={styles.goBackBtn}>
-                        <LinearGradient colors={['#0D9488', '#0f766e']} style={styles.goBackBtnGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
-                            <Text style={styles.goBackBtnText}>Go Back</Text>
-                        </LinearGradient>
+                    <Text style={[styles.emptyTitle, { color: c.text }]}>Opinion not found</Text>
+                    <TouchableOpacity onPress={() => navigation.goBack()} activeOpacity={0.8}
+                        style={[styles.goBackBtn, { backgroundColor: c.primary }]}>
+                        <Text style={styles.goBackBtnText}>Go Back</Text>
                     </TouchableOpacity>
                 </View>
             ) : (
@@ -415,121 +453,106 @@ const OpinionDetails = () => {
                     keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 20}
                     style={{ flex: 1 }}
                 >
-                    <ScrollView showsVerticalScrollIndicator={false} style={styles.scrollView}>
-
-                        {/* Author Card */}
-                        <TouchableOpacity
-                            style={[styles.authorCard, isDark && { backgroundColor: '#1e293b', borderColor: '#334155' }]}
-                            onPress={() => {
-                                if (postData.userId && postData.userId !== user?._id) {
-                                    (navigation as any).push('UserProfile', { userId: postData.userId });
-                                } else if (postData.userId === user?._id) {
-                                    (navigation as any).navigate('Home', { screen: 'Profile' });
-                                }
-                            }}
-                            activeOpacity={0.7}
-                        >
-                            <Image
-                                source={{ uri: postData.userProfileImage || 'https://via.placeholder.com/48' }}
-                                style={styles.userImage}
-                            />
-                            <View style={styles.userInfo}>
-                                <Text style={[styles.userName, isDark && { color: '#f8fafc' }]}>
-                                    {postData.userName || 'FlyBook User'}
-                                </Text>
-                                <View style={styles.metaRow}>
-                                    <Ionicons name="globe-outline" size={12} color="#94a3b8" style={{ marginRight: 4 }} />
-                                    <Text style={styles.postMeta}>
-                                        {postData.date || formatTimeAgo(postData.createdAt)}
-                                        {postData.time ? ` • ${postData.time}` : ''}
+                    <ScrollView
+                        showsVerticalScrollIndicator={false}
+                        style={styles.scrollView}
+                        contentContainerStyle={styles.scrollContent}
+                        keyboardShouldPersistTaps="handled"
+                    >
+                        {/* ── Post: one glass card ── */}
+                        <View style={[styles.postCard, { backgroundColor: c.card, borderColor: c.borderBlue }, shadow.card]}>
+                            {/* Author */}
+                            <TouchableOpacity style={styles.authorRow} onPress={() => goAuthor(postData.userId)} activeOpacity={0.7}>
+                                <Image
+                                    source={{ uri: postData.userProfileImage || 'https://via.placeholder.com/48' }}
+                                    style={[styles.userImage, { borderColor: c.sky }]}
+                                />
+                                <View style={styles.userInfo}>
+                                    <Text style={[styles.userName, { color: c.text }]} numberOfLines={1}>
+                                        {postData.userName || 'FlyBook User'}
                                     </Text>
-                                    {postData.channelName ? (
-                                        <View style={styles.channelBadge}>
-                                            <Ionicons name="megaphone-outline" size={10} color={isDark ? '#14b8a6' : '#0D9488'} />
-                                            <Text style={[styles.channelBadgeText, { color: isDark ? '#14b8a6' : '#0D9488' }]}>
-                                                {'  #' + postData.channelName}
-                                            </Text>
-                                        </View>
-                                    ) : null}
+                                    <View style={styles.metaRow}>
+                                        <Ionicons name="globe-outline" size={12} color={c.textFaint} />
+                                        <Text style={[styles.postMeta, { color: c.textMuted }]} numberOfLines={1}>
+                                            {postData.date || formatTimeAgo(postData.createdAt)}
+                                            {postData.time ? ` • ${postData.time}` : ''}
+                                        </Text>
+                                        {postData.channelName ? (
+                                            <View style={[styles.channelBadge, { backgroundColor: c.iconTile }]}>
+                                                <Ionicons name="megaphone-outline" size={10} color={c.primary} />
+                                                <Text style={[styles.channelBadgeText, { color: c.primary }]}>
+                                                    {' #' + postData.channelName}
+                                                </Text>
+                                            </View>
+                                        ) : null}
+                                    </View>
                                 </View>
-                            </View>
-                            <View style={[styles.followBadge, isDark && { backgroundColor: '#0f172a' }]}>
-                                <Ionicons name="person-add-outline" size={14} color={isDark ? "#14b8a6" : "#0D9488"} />
-                            </View>
-                        </TouchableOpacity>
-
-                        {/* Content Section */}
-                        <View style={[styles.contentCard, isDark && { backgroundColor: '#1e293b', borderColor: '#334155' }]}>
-                            {/* Translation Button */}
-                            <TouchableOpacity
-                                onPress={handleTranslate}
-                                disabled={isTranslating}
-                                style={[
-                                    styles.translateButton,
-                                    isDark && { backgroundColor: '#0f172a', borderColor: '#334155' }
-                                ]}
-                            >
-                                {isTranslating ? (
-                                    <ActivityIndicator size="small" color="#0D9488" style={{ marginRight: 6 }} />
-                                ) : (
-                                    <Ionicons name="language-outline" size={18} color="#0D9488" style={{ marginRight: 6 }} />
-                                )}
-                                <Text style={[styles.translateButtonText, isDark && { color: '#14b8a6' }]}>
-                                    {isTranslating ? "Translating..." : showTranslated ? "Show Original" : "Translate Post"}
-                                </Text>
+                                <View style={[styles.followBadge, { backgroundColor: c.iconTile }]}>
+                                    <Ionicons name="person-add-outline" size={15} color={c.primary} />
+                                </View>
                             </TouchableOpacity>
 
-                            <ParsedText
-                                style={[
-                                    styles.description,
-                                    isDark && { color: '#cbd5e1' }
-                                ]}
-                                parse={[
-                                    {
-                                        type: 'url',
-                                        style: {
-                                            color: '#3B82F6',
-                                            textDecorationLine: 'underline',
-                                        },
-                                        onPress: (url: string) => {
-                                            openLink(url, isDark);
-                                        },
-                                    },
-                                ]}
-                            >
-                                {showTranslated && translatedText
-                                    ? translatedText
-                                    : (postData.description || postData.postText || '')}
-                            </ParsedText>
+                            {/* Text */}
+                            {postText ? (
+                                <>
+                                    <ParsedText
+                                        style={[styles.description, { color: c.text }]}
+                                        parse={[{
+                                            type: 'url',
+                                            style: { color: c.primary, textDecorationLine: 'underline' },
+                                            onPress: (url: string) => openLink(url, isDark),
+                                        }]}
+                                    >
+                                        {postText}
+                                    </ParsedText>
+                                    <TouchableOpacity
+                                        onPress={handleTranslate}
+                                        disabled={isTranslating}
+                                        activeOpacity={0.7}
+                                        style={[styles.translateButton, { backgroundColor: c.chip, borderColor: c.borderBlue }]}
+                                    >
+                                        {isTranslating ? (
+                                            <ActivityIndicator size="small" color={c.primary} />
+                                        ) : (
+                                            <Ionicons name="language-outline" size={14} color={c.primary} />
+                                        )}
+                                        <Text style={[styles.translateButtonText, { color: c.primary }]}>
+                                            {isTranslating ? "Translating..." : showTranslated ? "Show Original" : "Translate"}
+                                        </Text>
+                                    </TouchableOpacity>
+                                </>
+                            ) : null}
 
-                            {postData.pdf && (
+                            {/* PDF */}
+                            {postData.pdf ? (
                                 <TouchableOpacity
                                     onPress={() => handlePdfView(postData.pdf!)}
-                                    style={[styles.pdfCard, isDark && { backgroundColor: '#0f172a', borderColor: '#334155' }]}
+                                    activeOpacity={0.8}
+                                    style={[styles.pdfCard, { backgroundColor: c.chip, borderColor: c.borderBlue }]}
                                 >
-                                    <View style={[styles.pdfIconContainer, isDark && { backgroundColor: 'rgba(239,68,68,0.1)' }]}>
-                                        <Ionicons name="document-text" size={28} color="#EF4444" />
+                                    <View style={[styles.pdfIconContainer, { backgroundColor: c.dangerTint }]}>
+                                        <Ionicons name="document-text" size={22} color="#EF4444" />
                                     </View>
                                     <View style={styles.pdfInfo}>
-                                        <Text style={[styles.pdfTitle, isDark && { color: '#f8fafc' }]}>Attached PDF Document</Text>
-                                        <Text style={styles.pdfSubtitle}>Tap to view</Text>
+                                        <Text style={[styles.pdfTitle, { color: c.text }]} numberOfLines={1}>Attached PDF Document</Text>
+                                        <Text style={[styles.pdfSubtitle, { color: c.textMuted }]}>Tap to view</Text>
                                     </View>
-                                    <Ionicons name="chevron-forward" size={20} color={isDark ? "#475569" : "#9CA3AF"} />
+                                    <Ionicons name="chevron-forward" size={18} color={c.textFaint} />
                                 </TouchableOpacity>
-                            )}
+                            ) : null}
 
-                            {/* ── Multiple Images ── */}
+                            {/* Images */}
                             {postData.images && postData.images.length > 1 ? (
-                                <View style={styles.multiImageContainer}>
+                                <View style={styles.mediaWrap}>
                                     <ScrollView horizontal showsHorizontalScrollIndicator={false} pagingEnabled>
                                         {postData.images.map((img, idx) => (
                                             <TouchableOpacity
                                                 key={idx}
                                                 onPress={() => (navigation as any).navigate('FullImageViewer', { imageUrl: img })}
                                                 activeOpacity={0.9}
-                                                style={styles.multiImageItemWrap}
+                                                style={[styles.multiImageItemWrap, { height: mediaHeight }]}
                                             >
-                                                <Image source={{ uri: img }} style={styles.postImage} resizeMode="cover" />
+                                                <Image source={{ uri: img }} style={[styles.postImage, { height: mediaHeight, backgroundColor: c.iconTile }]} resizeMode="cover" />
                                                 <View style={styles.imageBadge}>
                                                     <Text style={styles.imageBadgeText}>{idx + 1}/{postData.images?.length}</Text>
                                                 </View>
@@ -541,195 +564,148 @@ const OpinionDetails = () => {
                                 <TouchableOpacity
                                     onPress={() => (navigation as any).navigate('FullImageViewer', { imageUrl: (postData.images && postData.images[0]) || postData.image || postData.imageUrl })}
                                     activeOpacity={0.9}
-                                    style={styles.imageContainer}
+                                    style={styles.mediaWrap}
                                 >
                                     <Image
                                         source={{ uri: (postData.images && postData.images[0]) || postData.image || postData.imageUrl }}
-                                        style={styles.postImage}
+                                        style={[styles.postImage, { height: mediaHeight, backgroundColor: c.iconTile }]}
                                         resizeMode="cover"
                                     />
-                                    <LinearGradient colors={['transparent', 'rgba(0,0,0,0.08)']} style={StyleSheet.absoluteFill} />
                                 </TouchableOpacity>
                             ) : null}
 
-                            {/* ── Video Player ── */}
-                            {postData.video && (
-                                <View style={[styles.videoSection, isDark && { backgroundColor: '#0f172a', borderColor: '#1e293b' }]}>
-                                    {/* Header badge */}
+                            {/* Video */}
+                            {postData.video ? (
+                                <View style={styles.videoSection}>
                                     <View style={styles.videoHeader}>
-                                        <LinearGradient colors={['#f43f5e', '#e11d48']} style={styles.videoBadgeDot} />
-                                        <Text style={[styles.videoBadgeText, { color: isDark ? '#f87171' : '#e11d48' }]}>VIDEO</Text>
+                                        <View style={styles.videoBadgeDot} />
+                                        <Text style={styles.videoBadgeText}>VIDEO</Text>
                                         <View style={styles.videoHeaderSpacer} />
-                                        <View style={[styles.hdBadge, { backgroundColor: isDark ? 'rgba(248,113,113,0.12)' : 'rgba(225,29,72,0.1)' }]}>
-                                            <Text style={[styles.hdText, { color: isDark ? '#f87171' : '#e11d48' }]}>HD</Text>
+                                        <View style={[styles.hdBadge, { backgroundColor: c.dangerTint }]}>
+                                            <Text style={styles.hdText}>HD</Text>
                                         </View>
                                     </View>
-
-                                    {/* Player */}
                                     <View style={styles.videoPlayerWrap}>
-                                        <VideoPlayer
-                                            uri={postData.video}
-                                            height={340}
-                                            borderRadius={16}
-                                            autoPlay={false}
-                                        />
+                                        <VideoPlayer uri={postData.video} height={320} borderRadius={16} autoPlay={false} />
                                     </View>
                                 </View>
-                            )}
-                        </View>
+                            ) : null}
 
-
-                        {/* Stats Row */}
-                        <View style={[styles.statsCard, isDark && { backgroundColor: '#1e293b', borderColor: '#334155' }]}>
-                            <View style={styles.statItem}>
-                                <LinearGradient colors={['#ef4444', '#f87171']} style={styles.statIconCircle}>
-                                    <Ionicons name="heart" size={12} color="#fff" />
-                                </LinearGradient>
-                                <Text style={[styles.statText, isDark && { color: '#94a3b8' }]}>
-                                    {postData.likes || 0} Likes
+                            {/* Stats + actions, one block */}
+                            <View style={[styles.statsRow, { borderTopColor: c.borderBlue }]}>
+                                <Ionicons name="heart" size={14} color="#F43F5E" />
+                                <Text style={[styles.statText, { color: c.textMuted }]}>
+                                    {postData.likes || 0} {postData.likes === 1 ? 'like' : 'likes'}
+                                </Text>
+                                <View style={[styles.statDot, { backgroundColor: c.textFaint }]} />
+                                <Ionicons name="chatbubble" size={13} color={c.primary} />
+                                <Text style={[styles.statText, { color: c.textMuted }]}>
+                                    {postData.comments?.length || 0} {postData.comments?.length === 1 ? 'comment' : 'comments'}
                                 </Text>
                             </View>
-                            <View style={[styles.statDot, isDark && { backgroundColor: '#334155' }]} />
-                            <View style={styles.statItem}>
-                                <LinearGradient colors={['#3b82f6', '#6366f1']} style={styles.statIconCircle}>
-                                    <Ionicons name="chatbubble" size={10} color="#fff" />
-                                </LinearGradient>
-                                <Text style={[styles.statText, isDark && { color: '#94a3b8' }]}>
-                                    {postData.comments?.length || 0} Comments
-                                </Text>
-                            </View>
-                        </View>
 
-                        {/* Actions Row */}
-                        <View style={[styles.actionRow, isDark && { backgroundColor: '#1e293b', borderTopColor: '#334155', borderBottomColor: '#334155' }]}>
-                            <TouchableOpacity style={styles.actionButton} onPress={handleLike}>
-                                <Ionicons
-                                    name={isLiked ? "heart" : "heart-outline"}
-                                    size={22}
-                                    color={isLiked ? "#EF4444" : (isDark ? "#94a3b8" : "#4B5563")}
+                            <View style={[styles.actionRow, { borderTopColor: c.borderBlue }]}>
+                                <ReactionButton
+                                    style={{ flex: 1 }}
+                                    active={!!isLiked}
+                                    reaction={getReaction(postData._id)}
+                                    inactiveColor={c.textMuted}
+                                    text="Like"
+                                    isDark={isDark}
+                                    onPress={handleTapLike}
+                                    onSelect={handleReact}
                                 />
-                                <Text style={[styles.actionText, isLiked && { color: '#EF4444' }, isDark && !isLiked && { color: '#94a3b8' }]}>Like</Text>
-                            </TouchableOpacity>
-
-                            <View style={[styles.actionDivider, isDark && { backgroundColor: '#334155' }]} />
-
-                            <TouchableOpacity style={styles.actionButton} onPress={() => { }}>
-                                <Ionicons name="chatbubble-outline" size={20} color={isDark ? "#94a3b8" : "#4B5563"} />
-                                <Text style={[styles.actionText, isDark && { color: '#94a3b8' }]}>Comment</Text>
-                            </TouchableOpacity>
-
-                            <View style={[styles.actionDivider, isDark && { backgroundColor: '#334155' }]} />
-
-                            <TouchableOpacity style={styles.actionButton} onPress={() => setShareSheetVisible(true)}>
-                                <Ionicons name="share-social-outline" size={20} color={isDark ? "#94a3b8" : "#4B5563"} />
-                                <Text style={[styles.actionText, isDark && { color: '#94a3b8' }]}>Share</Text>
-                            </TouchableOpacity>
-                        </View>
-
-                        {/* Comments Section */}
-                        <View style={styles.commentsContainer}>
-                            <View style={styles.commentsHeaderRow}>
-                                <Text style={[styles.commentsHeader, isDark && { color: '#f8fafc' }]}>Comments</Text>
-                                <View style={[styles.commentCountBadge, isDark && { backgroundColor: '#334155' }]}>
-                                    <Text style={[styles.commentCountText, isDark && { color: '#94a3b8' }]}>
-                                        {postData.comments?.length || 0}
-                                    </Text>
-                                </View>
+                                <View style={[styles.actionDivider, { backgroundColor: c.borderBlue }]} />
+                                <TouchableOpacity style={styles.actionButton} onPress={() => inputRef.current?.focus()} activeOpacity={0.7}>
+                                    <Ionicons name="chatbubble-outline" size={19} color={c.textMuted} />
+                                    <Text style={[styles.actionText, { color: c.textMuted }]}>Comment</Text>
+                                </TouchableOpacity>
+                                <View style={[styles.actionDivider, { backgroundColor: c.borderBlue }]} />
+                                <TouchableOpacity style={styles.actionButton} onPress={() => setShareSheetVisible(true)} activeOpacity={0.7}>
+                                    <Ionicons name="share-social-outline" size={19} color={c.textMuted} />
+                                    <Text style={[styles.actionText, { color: c.textMuted }]}>Share</Text>
+                                </TouchableOpacity>
                             </View>
-
-                            {postData.comments && postData.comments.length > 0 ? (
-                                postData.comments.map((item, index) => (
-                                    <View key={index} style={styles.commentItem}>
-                                        <TouchableOpacity
-                                            onPress={() => {
-                                                if (item.userId && item.userId !== user?._id) {
-                                                    (navigation as any).push('UserProfile', { userId: item.userId });
-                                                } else if (item.userId === user?._id) {
-                                                    (navigation as any).navigate('Home', { screen: 'Profile' });
-                                                }
-                                            }}
-                                        >
-                                            <Image
-                                                source={{ uri: item.userProfileImage || 'https://via.placeholder.com/36' }}
-                                                style={styles.commentUserImage}
-                                            />
-                                        </TouchableOpacity>
-                                        <View style={styles.commentContent}>
-                                            <View style={[styles.commentBubble, isDark && { backgroundColor: '#1e293b' }]}>
-                                                <TouchableOpacity
-                                                    onPress={() => {
-                                                        if (item.userId && item.userId !== user?._id) {
-                                                            (navigation as any).push('UserProfile', { userId: item.userId });
-                                                        } else if (item.userId === user?._id) {
-                                                            (navigation as any).navigate('Home', { screen: 'Profile' });
-                                                        }
-                                                    }}
-                                                >
-                                                    <Text style={[styles.commentUserName, isDark && { color: '#f8fafc' }]}>
-                                                        {item.userName}
-                                                    </Text>
-                                                </TouchableOpacity>
-                                                <Text style={[styles.commentText, isDark && { color: '#cbd5e1' }]}>
-                                                    {item.comment}
-                                                </Text>
-                                            </View>
-                                            <Text style={[styles.commentTime, isDark && { color: '#475569' }]}>
-                                                {formatTimeAgo(item.timestamp || item.createdAt)}
-                                            </Text>
-                                        </View>
-                                    </View>
-                                ))
-                            ) : (
-                                <View style={styles.noComments}>
-                                    <View style={[styles.noCommentsIconCircle, isDark && { backgroundColor: '#1e293b' }]}>
-                                        <Ionicons name="chatbubbles-outline" size={36} color={isDark ? "#334155" : "#D1D5DB"} />
-                                    </View>
-                                    <Text style={[styles.noCommentsText, isDark && { color: '#64748b' }]}>
-                                        No comments yet. Be the first to reply!
-                                    </Text>
-                                </View>
-                            )}
                         </View>
+
+                        {/* ── Comments ── */}
+                        <View style={styles.commentsHeaderRow}>
+                            <Text style={[styles.commentsHeader, { color: c.text }]}>Comments</Text>
+                            <View style={[styles.commentCountBadge, { backgroundColor: c.iconTile }]}>
+                                <Text style={[styles.commentCountText, { color: c.primary }]}>
+                                    {postData.comments?.length || 0}
+                                </Text>
+                            </View>
+                        </View>
+
+                        {postData.comments && postData.comments.length > 0 ? (
+                            postData.comments.map((item, index) => (
+                                <View key={index} style={styles.commentItem}>
+                                    <TouchableOpacity onPress={() => goAuthor(item.userId)} activeOpacity={0.7}>
+                                        <Image
+                                            source={{ uri: item.userProfileImage || 'https://via.placeholder.com/36' }}
+                                            style={[styles.commentUserImage, { borderColor: c.borderBlue }]}
+                                        />
+                                    </TouchableOpacity>
+                                    <View style={styles.commentContent}>
+                                        <View style={[styles.commentBubble, { backgroundColor: c.card, borderColor: c.borderBlue }]}>
+                                            <TouchableOpacity onPress={() => goAuthor(item.userId)} activeOpacity={0.7}>
+                                                <Text style={[styles.commentUserName, { color: c.text }]} numberOfLines={1}>
+                                                    {item.userName}
+                                                </Text>
+                                            </TouchableOpacity>
+                                            <Text style={[styles.commentText, { color: c.text }]}>{item.comment}</Text>
+                                        </View>
+                                        <Text style={[styles.commentTime, { color: c.textFaint }]}>
+                                            {formatTimeAgo(item.timestamp || item.createdAt)}
+                                        </Text>
+                                    </View>
+                                </View>
+                            ))
+                        ) : (
+                            <View style={styles.noComments}>
+                                <View style={[styles.noCommentsIconCircle, { backgroundColor: c.iconTile }]}>
+                                    <Ionicons name="chatbubbles-outline" size={22} color={c.primary} />
+                                </View>
+                                <Text style={[styles.noCommentsText, { color: c.textMuted }]}>
+                                    No comments yet. Be the first to reply!
+                                </Text>
+                            </View>
+                        )}
                     </ScrollView>
 
-                    {/* Comment Input */}
-                    <View style={[styles.inputContainer, isDark && { backgroundColor: '#0f172a', borderTopColor: '#1e293b' }, { marginBottom: keyboardVisible ? 0 : layout.tabBarClearance - 12 }]}>
+                    {/* Comment input — floats above the tab pill */}
+                    <View style={[
+                        styles.inputContainer,
+                        { backgroundColor: c.card, borderColor: c.borderBlue },
+                        shadow.card,
+                        { marginBottom: keyboardVisible ? 8 : layout.tabBarClearance - 12 },
+                    ]}>
                         <Image
                             source={{ uri: user?.profileImage || 'https://via.placeholder.com/40' }}
-                            style={styles.inputUserImage}
+                            style={[styles.inputUserImage, { borderColor: c.borderBlue }]}
                         />
-                        <View style={[styles.textInputWrapper, isDark && { backgroundColor: '#1e293b' }]}>
-                            <TextInput
-                                style={[styles.textInput, isDark && { color: '#f8fafc' }]}
-                                placeholder="Write a comment..."
-                                placeholderTextColor={isDark ? "#475569" : "#9CA3AF"}
-                                value={commentText}
-                                onChangeText={setCommentText}
-                                multiline
-                            />
-                            <TouchableOpacity
-                                onPress={handleComment}
-                                disabled={!commentText.trim() || isSubmittingComment}
-                                style={styles.sendButton}
-                            >
-                                {isSubmittingComment ? (
-                                    <ActivityIndicator size="small" color={isDark ? "#14b8a6" : "#0D9488"} />
-                                ) : (
-                                    <LinearGradient
-                                        colors={commentText.trim() ? ['#0D9488', '#0f766e'] : (isDark ? ['#1e293b', '#1e293b'] : ['#e2e8f0', '#e2e8f0'])}
-                                        style={styles.sendGradient}
-                                        start={{ x: 0, y: 0 }}
-                                        end={{ x: 1, y: 0 }}
-                                    >
-                                        <Ionicons
-                                            name="send"
-                                            size={16}
-                                            color={commentText.trim() ? "#fff" : (isDark ? "#334155" : "#94a3b8")}
-                                        />
-                                    </LinearGradient>
-                                )}
-                            </TouchableOpacity>
-                        </View>
+                        <TextInput
+                            ref={inputRef}
+                            style={[styles.textInput, { color: c.text }]}
+                            placeholder="Write a comment..."
+                            placeholderTextColor={c.textFaint}
+                            value={commentText}
+                            onChangeText={setCommentText}
+                            multiline
+                        />
+                        <TouchableOpacity
+                            onPress={handleComment}
+                            disabled={!commentText.trim() || isSubmittingComment}
+                            activeOpacity={0.8}
+                            style={[styles.sendButton, { backgroundColor: commentText.trim() ? c.primary : c.iconTile }]}
+                        >
+                            {isSubmittingComment ? (
+                                <ActivityIndicator size="small" color={commentText.trim() ? '#fff' : c.primary} />
+                            ) : (
+                                <Ionicons name="send" size={15} color={commentText.trim() ? '#fff' : c.textFaint} />
+                            )}
+                        </TouchableOpacity>
                     </View>
                 </KeyboardAvoidingView>
             )}
@@ -744,584 +720,141 @@ const OpinionDetails = () => {
 };
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#f1f5f9',
-    },
+    container: { flex: 1 },
+    blob: { position: 'absolute', borderRadius: 999, opacity: 0.45 },
+    blobTop: { width: 220, height: 220, top: -90, right: -70 },
+    blobLeft: { width: 160, height: 160, top: 180, left: -90 },
     header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: 16,
-        paddingVertical: 14,
-        borderBottomWidth: 1,
-        borderBottomColor: '#f1f5f9',
-        backgroundColor: '#f1f5f9',
-    },
-    backButton: {
-        padding: 2,
+        flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+        paddingHorizontal: 14, paddingVertical: 10,
     },
     navIconCircle: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        backgroundColor: '#fff',
-        justifyContent: 'center',
-        alignItems: 'center',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.06,
-        shadowRadius: 8,
-        elevation: 3,
+        width: 38, height: 38, borderRadius: 19, borderWidth: 1,
+        justifyContent: 'center', alignItems: 'center',
     },
-    headerTitle: {
-        fontSize: 20,
-        fontWeight: '900',
-        color: '#0f172a',
-        letterSpacing: -0.5,
+    headerTitle: { fontSize: 17, fontWeight: '800', letterSpacing: -0.3 },
+    loaderContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 14, paddingHorizontal: 24 },
+    emptyIconCircle: { width: 64, height: 64, borderRadius: 32, justifyContent: 'center', alignItems: 'center' },
+    emptyTitle: { fontSize: 17, fontWeight: '800' },
+    goBackBtn: { borderRadius: 999, paddingVertical: 11, paddingHorizontal: 28 },
+    goBackBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+    scrollView: { flex: 1 },
+    scrollContent: { paddingHorizontal: 14, paddingTop: 4, paddingBottom: 20 },
+
+    // Post card — author, text, media, stats and actions in one surface
+    postCard: { borderRadius: 20, borderWidth: 1, padding: 14 },
+    authorRow: { flexDirection: 'row', alignItems: 'center', gap: 11 },
+    userImage: { width: 44, height: 44, borderRadius: 22, borderWidth: 2 },
+    userInfo: { flex: 1, minWidth: 0 },
+    userName: { fontSize: 15.5, fontWeight: '800', letterSpacing: -0.2 },
+    metaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+    postMeta: { fontSize: 12, fontWeight: '600', flexShrink: 1 },
+    channelBadge: {
+        flexDirection: 'row', alignItems: 'center',
+        borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2,
     },
-    loaderContainer: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-        gap: 20,
+    channelBadgeText: { fontSize: 10.5, fontWeight: '700' },
+    followBadge: { width: 32, height: 32, borderRadius: 16, justifyContent: 'center', alignItems: 'center' },
+
+    description: { fontSize: 15, lineHeight: 23, fontWeight: '500', marginTop: 12 },
+    translateButton: {
+        flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 5,
+        paddingVertical: 5, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, marginTop: 10,
     },
-    emptyIconCircle: {
-        width: 100,
-        height: 100,
-        borderRadius: 50,
-        backgroundColor: '#fff',
-        justifyContent: 'center',
-        alignItems: 'center',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.05,
-        shadowRadius: 12,
-        elevation: 4,
-    },
-    emptyTitle: {
-        fontSize: 20,
-        fontWeight: '900',
-        color: '#0f172a',
-        letterSpacing: -0.5,
-    },
-    goBackBtn: {
-        borderRadius: 20,
-        overflow: 'hidden',
-    },
-    goBackBtnGrad: {
-        paddingVertical: 14,
-        paddingHorizontal: 36,
-        borderRadius: 20,
-    },
-    goBackBtnText: {
-        color: '#fff',
-        fontWeight: '800',
-        fontSize: 15,
-    },
-    scrollView: {
-        flex: 1,
-    },
-    authorCard: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginHorizontal: 12,
-        marginTop: 14,
-        marginBottom: 10,
-        backgroundColor: '#fff',
-        borderRadius: 20,
-        padding: 14,
-        borderWidth: 1,
-        borderColor: '#f1f5f9',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.04,
-        shadowRadius: 12,
-        elevation: 3,
-    },
-    userImage: {
-        width: 52,
-        height: 52,
-        borderRadius: 26,
-        marginRight: 12,
-        borderWidth: 2,
-        borderColor: '#f1f5f9',
-    },
-    userInfo: {
-        flex: 1,
-    },
-    userName: {
-        fontSize: 17,
-        fontWeight: '900',
-        color: '#0f172a',
-        letterSpacing: -0.5,
-    },
-    metaRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginTop: 3,
-    },
-    postMeta: {
-        fontSize: 12,
-        color: '#94a3b8',
-        fontWeight: '600',
-    },
-    followBadge: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
-        backgroundColor: '#f8fafc',
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    contentCard: {
-        marginHorizontal: 12,
-        marginBottom: 10,
-        backgroundColor: '#fff',
-        borderRadius: 20,
-        padding: 18,
-        borderWidth: 1,
-        borderColor: '#f1f5f9',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.04,
-        shadowRadius: 12,
-        elevation: 3,
-    },
-    description: {
-        fontSize: 16,
-        lineHeight: 26,
-        color: '#334155',
-        fontWeight: '500',
-        marginBottom: 16,
-    },
-    imageContainer: {
-        borderRadius: 16,
-        overflow: 'hidden',
-        marginTop: 4,
-    },
-    postImage: {
-        width: '100%',
-        height: 320,
-        borderRadius: 16,
-        backgroundColor: '#f8fafc',
-    },
+    translateButtonText: { fontSize: 12, fontWeight: '700' },
+
     pdfCard: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: '#f8fafc',
-        padding: 14,
-        borderRadius: 16,
-        borderWidth: 1,
-        borderColor: '#f1f5f9',
-        marginBottom: 16,
-        gap: 12,
+        flexDirection: 'row', alignItems: 'center', gap: 11,
+        padding: 12, borderRadius: 16, borderWidth: 1, marginTop: 12,
     },
-    pdfIconContainer: {
-        width: 50,
-        height: 50,
-        backgroundColor: '#FEE2E2',
-        borderRadius: 14,
-        justifyContent: 'center',
-        alignItems: 'center',
+    pdfIconContainer: { width: 42, height: 42, borderRadius: 13, justifyContent: 'center', alignItems: 'center' },
+    pdfInfo: { flex: 1, minWidth: 0 },
+    pdfTitle: { fontSize: 13.5, fontWeight: '800' },
+    pdfSubtitle: { fontSize: 12, fontWeight: '600', marginTop: 1 },
+
+    mediaWrap: { borderRadius: 16, overflow: 'hidden', marginTop: 12 },
+    postImage: { width: '100%', borderRadius: 16 },
+    multiImageItemWrap: { width: width - 56 },
+    imageBadge: {
+        position: 'absolute', top: 10, right: 10,
+        backgroundColor: 'rgba(15,27,45,0.55)',
+        paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999,
     },
-    pdfInfo: {
-        flex: 1,
+    imageBadgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+
+    videoSection: { marginTop: 12 },
+    videoHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingBottom: 8 },
+    videoBadgeDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#E11D48' },
+    videoBadgeText: { fontSize: 10.5, fontWeight: '900', letterSpacing: 1.1, color: '#E11D48' },
+    videoHeaderSpacer: { flex: 1 },
+    hdBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
+    hdText: { fontSize: 10, fontWeight: '900', letterSpacing: 0.5, color: '#E11D48' },
+    videoPlayerWrap: { overflow: 'hidden', borderRadius: 16, height: 320 },
+
+    statsRow: {
+        flexDirection: 'row', alignItems: 'center', gap: 6,
+        marginTop: 14, paddingTop: 12, borderTopWidth: 1,
     },
-    pdfTitle: {
-        fontSize: 14,
-        fontWeight: '800',
-        color: '#0f172a',
-    },
-    pdfSubtitle: {
-        fontSize: 12,
-        color: '#94a3b8',
-        fontWeight: '600',
-        marginTop: 2,
-    },
-    statsCard: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginHorizontal: 12,
-        marginBottom: 10,
-        backgroundColor: '#fff',
-        borderRadius: 20,
-        paddingHorizontal: 20,
-        paddingVertical: 14,
-        borderWidth: 1,
-        borderColor: '#f1f5f9',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.04,
-        shadowRadius: 10,
-        elevation: 3,
-    },
-    statItem: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-    },
-    statIconCircle: {
-        width: 22,
-        height: 22,
-        borderRadius: 11,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    statText: {
-        fontSize: 13,
-        fontWeight: '800',
-        color: '#64748b',
-    },
-    statDot: {
-        width: 4,
-        height: 4,
-        borderRadius: 2,
-        backgroundColor: '#e2e8f0',
-        marginHorizontal: 16,
-    },
+    statText: { fontSize: 12.5, fontWeight: '700' },
+    statDot: { width: 3, height: 3, borderRadius: 2, marginHorizontal: 4 },
     actionRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginHorizontal: 12,
-        marginBottom: 10,
-        backgroundColor: '#fff',
-        borderRadius: 20,
-        borderTopWidth: 0,
-        borderBottomWidth: 0,
-        paddingVertical: 6,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.04,
-        shadowRadius: 10,
-        elevation: 3,
+        flexDirection: 'row', alignItems: 'center',
+        marginTop: 8, paddingTop: 4, borderTopWidth: 1,
     },
     actionButton: {
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 12,
-        gap: 8,
+        flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+        paddingVertical: 10, marginVertical: 4, marginHorizontal: 4, borderRadius: 999, gap: 6,
     },
-    actionDivider: {
-        width: 1,
-        height: 22,
-        backgroundColor: '#f1f5f9',
-    },
-    actionText: {
-        fontSize: 14,
-        fontWeight: '800',
-        color: '#475569',
-    },
-    commentsContainer: {
-        paddingHorizontal: 12,
-        paddingBottom: 100,
-    },
-    commentsHeaderRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 10,
-        marginBottom: 16,
-    },
-    commentsHeader: {
-        fontSize: 18,
-        fontWeight: '900',
-        color: '#0f172a',
-        letterSpacing: -0.5,
-    },
-    commentCountBadge: {
-        paddingHorizontal: 10,
-        paddingVertical: 3,
-        backgroundColor: '#f1f5f9',
-        borderRadius: 20,
-    },
-    commentCountText: {
-        fontSize: 12,
-        fontWeight: '800',
-        color: '#64748b',
-    },
-    commentItem: {
-        flexDirection: 'row',
-        marginBottom: 16,
-        gap: 10,
-    },
-    commentUserImage: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        borderWidth: 1.5,
-        borderColor: '#f1f5f9',
-    },
-    commentContent: {
-        flex: 1,
-    },
+    actionDivider: { width: 1, height: 20 },
+    actionText: { fontSize: 13, fontWeight: '700' },
+
+    // Comments
+    commentsHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 18, marginBottom: 12 },
+    commentsHeader: { fontSize: 16, fontWeight: '800', letterSpacing: -0.2 },
+    commentCountBadge: { paddingHorizontal: 9, paddingVertical: 2, borderRadius: 999 },
+    commentCountText: { fontSize: 12, fontWeight: '800' },
+    commentItem: { flexDirection: 'row', gap: 10, marginBottom: 14 },
+    commentUserImage: { width: 34, height: 34, borderRadius: 17, borderWidth: 1 },
+    commentContent: { flex: 1, minWidth: 0 },
     commentBubble: {
-        backgroundColor: '#fff',
-        padding: 14,
-        borderRadius: 20,
-        borderTopLeftRadius: 4,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.04,
-        shadowRadius: 6,
-        elevation: 2,
+        borderWidth: 1, paddingHorizontal: 12, paddingVertical: 9,
+        borderRadius: 16, borderTopLeftRadius: 6,
     },
-    commentUserName: {
-        fontSize: 14,
-        fontWeight: '900',
-        color: '#0f172a',
-        marginBottom: 4,
-    },
-    commentText: {
-        fontSize: 14,
-        color: '#334155',
-        lineHeight: 20,
-        fontWeight: '500',
-    },
-    commentTime: {
-        fontSize: 11,
-        color: '#94a3b8',
-        marginTop: 6,
-        marginLeft: 4,
-        fontWeight: '600',
-    },
-    noComments: {
-        alignItems: 'center',
-        paddingVertical: 50,
-        gap: 14,
-    },
-    noCommentsIconCircle: {
-        width: 80,
-        height: 80,
-        borderRadius: 40,
-        backgroundColor: '#fff',
-        justifyContent: 'center',
-        alignItems: 'center',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.05,
-        shadowRadius: 10,
-        elevation: 3,
-    },
-    noCommentsText: {
-        fontSize: 14,
-        color: '#94a3b8',
-        fontWeight: '600',
-        textAlign: 'center',
-    },
+    commentUserName: { fontSize: 13.5, fontWeight: '800', marginBottom: 2 },
+    commentText: { fontSize: 14, lineHeight: 20, fontWeight: '500' },
+    commentTime: { fontSize: 11, fontWeight: '600', marginTop: 4, marginLeft: 12 },
+    noComments: { alignItems: 'center', paddingVertical: 26, gap: 10 },
+    noCommentsIconCircle: { width: 48, height: 48, borderRadius: 24, justifyContent: 'center', alignItems: 'center' },
+    noCommentsText: { fontSize: 13.5, fontWeight: '600', textAlign: 'center' },
+
+    // Comment input
     inputContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: 14,
-        paddingVertical: 12,
-        borderTopWidth: 1,
-        borderTopColor: '#f1f5f9',
-        backgroundColor: '#f1f5f9',
-        paddingBottom: Platform.OS === 'ios' ? 30 : 12,
-        gap: 10,
+        flexDirection: 'row', alignItems: 'center', gap: 10,
+        marginHorizontal: 12, marginTop: 8,
+        paddingHorizontal: 10, paddingVertical: 8,
+        borderRadius: 28, borderWidth: 1,
     },
-    inputUserImage: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        borderWidth: 1.5,
-        borderColor: '#e2e8f0',
-    },
-    textInputWrapper: {
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: '#fff',
-        borderRadius: 24,
-        paddingHorizontal: 16,
-        minHeight: 46,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 8,
-        elevation: 2,
-    },
-    textInput: {
-        flex: 1,
-        fontSize: 14,
-        color: '#0f172a',
-        paddingVertical: 10,
-        fontWeight: '500',
-    },
-    sendButton: {
-        marginLeft: 8,
-    },
-    sendGradient: {
-        width: 34,
-        height: 34,
-        borderRadius: 17,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    modalOverlay: {
-        flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.4)',
-        justifyContent: 'flex-end',
-    },
+    inputUserImage: { width: 36, height: 36, borderRadius: 18, borderWidth: 1 },
+    textInput: { flex: 1, fontSize: 14, fontWeight: '500', paddingVertical: 8, maxHeight: 110 },
+    sendButton: { width: 36, height: 36, borderRadius: 18, justifyContent: 'center', alignItems: 'center' },
+
+    // Share sheet
+    modalOverlay: { flex: 1, backgroundColor: 'rgba(15,27,45,0.45)', justifyContent: 'flex-end' },
     bottomSheet: {
-        backgroundColor: '#fff',
-        borderTopLeftRadius: 32,
-        borderTopRightRadius: 32,
-        paddingHorizontal: 24,
-        paddingBottom: Platform.OS === 'ios' ? 40 : 24,
-        paddingTop: 12,
+        backgroundColor: '#fff', borderTopLeftRadius: 28, borderTopRightRadius: 28,
+        paddingHorizontal: 20, paddingBottom: Platform.OS === 'ios' ? 36 : 20, paddingTop: 10,
     },
-    sheetHandle: {
-        width: 40,
-        height: 4,
-        backgroundColor: '#f1f5f9',
-        borderRadius: 2,
-        alignSelf: 'center',
-        marginBottom: 24,
-    },
-    sheetTitle: {
-        fontSize: 22,
-        fontWeight: '900',
-        color: '#0f172a',
-        marginBottom: 24,
-        textAlign: 'center',
-        letterSpacing: -0.5,
-    },
-    sheetOptions: {
-        marginBottom: 20,
-    },
+    sheetHandle: { width: 40, height: 4, backgroundColor: '#E4EDFB', borderRadius: 2, alignSelf: 'center', marginBottom: 16 },
+    sheetTitle: { fontSize: 18, fontWeight: '800', color: '#0F1B2D', marginBottom: 12, textAlign: 'center' },
+    sheetOptions: { marginBottom: 14 },
     sheetOptionList: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingVertical: 15,
-        borderBottomWidth: 1,
-        borderBottomColor: '#f8fafc',
+        flexDirection: 'row', alignItems: 'center', paddingVertical: 12,
+        borderBottomWidth: 1, borderBottomColor: '#EEF3FB',
     },
-    optionIconCircle: {
-        width: 42,
-        height: 42,
-        borderRadius: 14,
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginRight: 16,
-    },
-    optionLabelList: {
-        flex: 1,
-        fontSize: 16,
-        color: '#334155',
-        fontWeight: '800',
-    },
-    cancelButton: {
-        backgroundColor: '#f1f5f9',
-        paddingVertical: 16,
-        borderRadius: 20,
-        alignItems: 'center',
-    },
-    cancelButtonText: {
-        fontSize: 15,
-        fontWeight: '900',
-        color: '#ef4444',
-    },
-    // ── Video styles ─────────────────────────────────────────────────────────
-    videoSection: {
-        marginTop: 12,
-        borderRadius: 20,
-        borderWidth: 1,
-        borderColor: '#f1f5f9',
-        overflow: 'hidden',
-    },
-    videoHeader: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        paddingHorizontal: 14,
-        paddingVertical: 12,
-    },
-    videoBadgeDot: {
-        width: 8,
-        height: 8,
-        borderRadius: 4,
-    },
-    videoBadgeText: {
-        fontSize: 11,
-        fontWeight: '900',
-        letterSpacing: 1.2,
-    },
-    videoHeaderSpacer: { flex: 1 },
-    hdBadge: {
-        paddingHorizontal: 7,
-        paddingVertical: 3,
-        borderRadius: 6,
-    },
-    hdText: {
-        fontSize: 10,
-        fontWeight: '900',
-        letterSpacing: 0.5,
-    },
-    videoPlayerWrap: {
-        overflow: 'hidden',
-        borderRadius: 16,
-        marginHorizontal: 10,
-        marginBottom: 12,
-        height: 340, // Ensures ScrollView layout measures correctly
-    },
-    // ── Multi-image styles ────────────────────────────────────────────────────
-    multiImageContainer: {
-        borderRadius: 16,
-        overflow: 'hidden',
-        marginTop: 4,
-        backgroundColor: '#f8fafc',
-    },
-    multiImageItemWrap: {
-        width: width - 60, // Account for card padding
-        height: 320,
-    },
-    imageBadge: {
-        position: 'absolute',
-        top: 15,
-        right: 15,
-        backgroundColor: 'rgba(0,0,0,0.6)',
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: 15,
-    },
-    imageBadgeText: {
-        color: '#fff',
-        fontSize: 12,
-        fontWeight: '800',
-    },
-    translateButton: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        alignSelf: 'flex-start',
-        backgroundColor: '#F3F4F6',
-        paddingVertical: 6,
-        paddingHorizontal: 12,
-        borderRadius: 16,
-        borderWidth: 1,
-        borderColor: '#E5E7EB',
-        marginTop: 10,
-        marginBottom: 10,
-    },
-    translateButtonText: {
-        fontSize: 13,
-        fontWeight: '600',
-        color: '#0D9488',
-    },
-    channelBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: 'rgba(13,148,136,0.1)',
-        borderRadius: 6,
-        paddingHorizontal: 5,
-        paddingVertical: 2,
-        marginLeft: 6,
-    },
-    channelBadgeText: {
-        fontSize: 10.5,
-        fontWeight: '700',
-    },
+    optionIconCircle: { width: 40, height: 40, borderRadius: 13, justifyContent: 'center', alignItems: 'center', marginRight: 13 },
+    optionLabelList: { flex: 1, fontSize: 15, color: '#0F1B2D', fontWeight: '700' },
+    cancelButton: { backgroundColor: '#FDECEC', paddingVertical: 14, borderRadius: 16, alignItems: 'center' },
+    cancelButtonText: { fontSize: 14.5, fontWeight: '800', color: '#D64545' },
 });
 
 export default OpinionDetails;
