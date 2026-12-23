@@ -35,6 +35,7 @@ import DeviceInfo from 'react-native-device-info';
 import { countryToLanguage } from '../../utils/countryToLanguage';
 import { openLink, openPdfLink } from '../../utils/openLink';
 import ParsedText from 'react-native-parsed-text';
+import { opinionKeys } from '../../constants/queryKeys';
 
 const { width } = Dimensions.get('window');
 
@@ -207,7 +208,7 @@ const OpinionDetails = () => {
         data: postData = initialPost || null,
         isLoading,
     } = useQuery<Post | null>({
-        queryKey: ['opinion-details', (initialPost?._id || passedPostId)],
+        queryKey: opinionKeys.details(initialPost?._id || passedPostId),
         queryFn: async () => {
             const id = initialPost?._id || passedPostId;
             if (!id) return null;
@@ -320,7 +321,7 @@ const OpinionDetails = () => {
         if (!user || isLiking || !postData) return;
 
         const isLiked = postData.likedBy?.includes(user._id);
-        const queryKey = ['opinion-details', postData._id];
+        const queryKey = opinionKeys.details(postData._id);
         const previousPostData = queryClient.getQueryData<Post>(queryKey);
 
         queryClient.setQueryData<Post | null>(queryKey, (prev) => {
@@ -338,6 +339,9 @@ const OpinionDetails = () => {
             if (!response?.success) {
                 queryClient.setQueryData(queryKey, previousPostData);
                 Toast.show({ type: 'error', text1: 'Action failed' });
+            } else {
+                // Keep the feed card's like count in sync.
+                queryClient.invalidateQueries({ queryKey: opinionKeys.feed });
             }
         } catch (error) {
             console.error('Like error:', error);
@@ -357,7 +361,9 @@ const OpinionDetails = () => {
             );
             if (response?.success) {
                 setCommentText('');
-                queryClient.invalidateQueries({ queryKey: ['opinion-details', postData._id] });
+                queryClient.invalidateQueries({ queryKey: opinionKeys.details(postData._id) });
+                // Feed shows comment preview/count, so refresh it too.
+                queryClient.invalidateQueries({ queryKey: opinionKeys.feed });
                 Toast.show({ type: 'success', text1: 'Comment added' });
             }
         } catch (error) {

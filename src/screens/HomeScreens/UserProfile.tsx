@@ -21,6 +21,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
+import { opinionKeys } from '../../constants/queryKeys';
 import { get, post } from '../../services/api';
 import { fetchUserOnindoBooks, OnindoBook } from '../../services/libraryService';
 import { useAuth } from '../../contexts/AuthContext';
@@ -386,7 +387,7 @@ const UserProfile = () => {
         onSuccess: () => {
             refreshUser();
             queryClient.invalidateQueries({ queryKey: ['peoples'] });
-            queryClient.invalidateQueries({ queryKey: ['opinion-posts'] });
+            queryClient.invalidateQueries({ queryKey: opinionKeys.feed });
             queryClient.invalidateQueries({ queryKey: ['home-posts'] });
             Toast.show({ type: 'success', text1: 'User blocked', text2: 'They have been removed from your feeds.' });
             navigation.goBack();

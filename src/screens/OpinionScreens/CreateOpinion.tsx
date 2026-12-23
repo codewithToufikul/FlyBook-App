@@ -27,6 +27,8 @@ import { handlePdfUpload } from '../../utils/pdfupload';
 import { handleVideoUpload } from '../../utils/videoUpload';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { debugAuthState } from '../../utils/authDebug';
+import { useQueryClient } from '@tanstack/react-query';
+import { opinionKeys } from '../../constants/queryKeys';
 
 const { width } = Dimensions.get('window');
 
@@ -71,6 +73,7 @@ const PRIVACY_OPTIONS: PrivacyOption[] = [
 const CreateOpinion = () => {
     const navigation = useNavigation<NativeStackNavigationProp<any>>();
     const { user } = useAuth();
+    const queryClient = useQueryClient();
     const { isDark } = useTheme();
 
     // ── Content State ─────────────────────────────────────────────────────────
@@ -219,6 +222,9 @@ const CreateOpinion = () => {
 
             const response = await post<{ success: boolean; message?: string }>('/opinion/post', postData);
             if (response?.success) {
+                // Feed has a 5-minute staleTime, so without this the new
+                // post only appears after a manual refresh.
+                queryClient.invalidateQueries({ queryKey: opinionKeys.feed });
                 navigation.goBack();
             } else {
                 throw new Error(response?.message || 'Failed to create post');

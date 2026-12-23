@@ -31,6 +31,7 @@ import VideoPlayer from '../../components/VideoPlayer';
 import { openPdfLink } from '../../utils/openLink';
 import { colors, layout, radius, spacing, shadow } from '../../theme';
 import GlassCard from '../../components/ui/GlassCard';
+import { opinionKeys } from '../../constants/queryKeys';
 
 const { width } = Dimensions.get('window');
 
@@ -479,6 +480,10 @@ const Profile = () => {
               const response = await del<{ success: boolean }>(`/opinion/delete/${postItem._id}`);
               if (response?.success) {
                 queryClient.invalidateQueries({ queryKey: ['profile-posts', user?._id] });
+                queryClient.setQueryData<any>(opinionKeys.feed, (prev: any) =>
+                  prev ? { ...prev, pages: prev.pages.map((page: any) => ({ ...page, data: page.data.filter((p: any) => p._id !== postItem._id) })) } : prev
+                );
+                queryClient.invalidateQueries({ queryKey: opinionKeys.feed });
                 Toast.show({ type: 'success', text1: 'Post deleted successfully' });
               } else {
                 Toast.show({ type: 'error', text1: 'Failed to delete post' });

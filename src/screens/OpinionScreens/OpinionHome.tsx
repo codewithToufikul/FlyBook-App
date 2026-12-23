@@ -35,6 +35,7 @@ import { openPdfLink } from '../../utils/openLink';
 import { colors, darkColors, layout, radius, spacing } from '../../theme';
 import ReactionButton from '../../components/ui/ReactionButton';
 import { useReactions, ReactionKey } from '../../components/ui/reactions';
+import { opinionKeys } from '../../constants/queryKeys';
 
 const { width } = Dimensions.get('window');
 
@@ -337,7 +338,7 @@ const OpinionHome = () => {
 
     const { data, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage, refetch, isRefetching } =
         useInfiniteQuery({
-            queryKey: ['opinion-posts'],
+            queryKey: opinionKeys.feed,
             queryFn: fetchOpinionPosts,
             initialPageParam: 1,
             getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
@@ -355,15 +356,15 @@ const OpinionHome = () => {
 
     const handleLike = async (postId: string, isLiked: boolean) => {
         if (!user?._id) return;
-        const prev = queryClient.getQueryData<any>(['opinion-posts']);
+        const prev = queryClient.getQueryData<any>(opinionKeys.feed);
         if (prev) {
             const updated = { ...prev, pages: prev.pages.map((page: any) => ({ ...page, data: page.data.map((p: Post) => p._id !== postId ? p : { ...p, likes: isLiked ? Math.max(0, p.likes - 1) : p.likes + 1, likedBy: isLiked ? p.likedBy.filter(id => id !== user._id) : [...(p.likedBy || []), user._id] }) })) };
-            queryClient.setQueryData(['opinion-posts'], updated);
+            queryClient.setQueryData(opinionKeys.feed, updated);
         }
         try {
             const res = await post<{ success: boolean }>(isLiked ? '/opinion/unlike' : '/opinion/like', { postId });
-            if (!res?.success) queryClient.setQueryData(['opinion-posts'], prev);
-        } catch { queryClient.setQueryData(['opinion-posts'], prev); }
+            if (!res?.success) queryClient.setQueryData(opinionKeys.feed, prev);
+        } catch { queryClient.setQueryData(opinionKeys.feed, prev); }
     };
 
     // Tap: default like toggle (clears custom reaction when unliking).
@@ -410,7 +411,12 @@ const OpinionHome = () => {
                         try {
                             const res = await del<{ success: boolean }>(`/opinion/delete/${postId}`);
                             if (res?.success) {
-                                queryClient.invalidateQueries({ queryKey: ['opinionPosts'] });
+                                // Remove from the feed cache right away, then
+                                // invalidate so the next fetch is authoritative.
+                                queryClient.setQueryData<any>(opinionKeys.feed, (prev: any) =>
+                                    prev ? { ...prev, pages: prev.pages.map((page: any) => ({ ...page, data: page.data.filter((p: Post) => p._id !== postId) })) } : prev
+                                );
+                                queryClient.invalidateQueries({ queryKey: opinionKeys.feed });
                             }
                         } catch (err: any) {
                             Alert.alert('Error', err?.message || 'Failed to delete post');

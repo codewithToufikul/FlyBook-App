@@ -23,6 +23,8 @@ import { handleImageUpload } from '../../utils/imageUpload';
 import { handlePdfUpload } from '../../utils/pdfupload';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useQueryClient } from '@tanstack/react-query';
+import { opinionKeys } from '../../constants/queryKeys';
 
 const { width } = Dimensions.get('window');
 
@@ -61,6 +63,7 @@ const EditOpinion = () => {
     const route = useRoute();
     const { user } = useAuth();
     const { isDark } = useTheme();
+    const queryClient = useQueryClient();
     const editingPost = (route.params as any)?.post;
 
     if (!editingPost) {
@@ -178,6 +181,8 @@ const EditOpinion = () => {
             );
 
             if (response?.success) {
+                queryClient.invalidateQueries({ queryKey: opinionKeys.feed });
+                queryClient.invalidateQueries({ queryKey: opinionKeys.details(editingPost._id) });
                 navigation.goBack();
             } else {
                 throw new Error(response?.message || 'Failed to update post');
