@@ -33,6 +33,8 @@ import VideoPlayer from '../../components/VideoPlayer';
 import { countryToLanguage } from '../../utils/countryToLanguage';
 import { openPdfLink } from '../../utils/openLink';
 import { colors, darkColors, layout, radius, spacing } from '../../theme';
+import ReactionButton from '../../components/ui/ReactionButton';
+import { useReactions, ReactionKey } from '../../components/ui/reactions';
 
 const { width } = Dimensions.get('window');
 
@@ -206,6 +208,7 @@ const OpinionHome = () => {
     const { isDark } = useTheme();
     const queryClient = useQueryClient();
     const [sharePost, setSharePost] = useState<Post | null>(null);
+    const { getReaction, setReaction } = useReactions('opinion');
 
     const [translatedTexts, setTranslatedTexts] = useState<Record<string, string>>({});
     const [showTranslatedMap, setShowTranslatedMap] = useState<Record<string, boolean>>({});
@@ -361,6 +364,22 @@ const OpinionHome = () => {
             const res = await post<{ success: boolean }>(isLiked ? '/opinion/unlike' : '/opinion/like', { postId });
             if (!res?.success) queryClient.setQueryData(['opinion-posts'], prev);
         } catch { queryClient.setQueryData(['opinion-posts'], prev); }
+    };
+
+    // Tap: default like toggle (clears custom reaction when unliking).
+    const handleTapLike = (postId: string, isLiked: boolean) => {
+        if (isLiked) setReaction(postId, null);
+        handleLike(postId, isLiked);
+    };
+    // Long-press pick: same reaction again removes it; new one likes if needed.
+    const handleReact = (postId: string, isLiked: boolean, key: ReactionKey) => {
+        if (isLiked && getReaction(postId) === key) {
+            setReaction(postId, null);
+            handleLike(postId, true);
+            return;
+        }
+        setReaction(postId, key);
+        if (!isLiked) handleLike(postId, false);
     };
 
     const fmtTime = (t: string) => t?.slice(0, -6) + t?.slice(-3);
@@ -607,18 +626,16 @@ const OpinionHome = () => {
 
                 {/* ── Actions ── */}
                 <View style={[styles.actionBar, { borderTopColor: borderColor }]}>
-                    <TouchableOpacity
-                        style={[styles.actionBtn, liked && styles.actionBtnLiked]}
-                        onPress={() => handleLike(p._id, liked)}
-                        activeOpacity={0.7}
-                    >
-                        <Ionicons
-                            name={liked ? 'heart' : 'heart-outline'}
-                            size={21}
-                            color={liked ? '#f43f5e' : textSecondary}
-                        />
-                        <Text style={[styles.actionLabel, { color: liked ? '#f43f5e' : textSecondary }]}>Like</Text>
-                    </TouchableOpacity>
+                    <ReactionButton
+                        style={{ flex: 1 }}
+                        active={liked}
+                        reaction={getReaction(p._id)}
+                        inactiveColor={textSecondary}
+                        text="Like"
+                        isDark={isDark}
+                        onPress={() => handleTapLike(p._id, liked)}
+                        onSelect={(key) => handleReact(p._id, liked, key)}
+                    />
 
                     <View style={[styles.actionDiv, { backgroundColor: borderColor }]} />
 

@@ -29,6 +29,8 @@ import { useTheme } from '../../contexts/ThemeContext';
 import Toast from 'react-native-toast-message';
 import { countryToLanguage } from '../../utils/countryToLanguage';
 import GlassCard from '../../components/ui/GlassCard';
+import ReactionButton from '../../components/ui/ReactionButton';
+import { useReactions, ReactionKey } from '../../components/ui/reactions';
 import { colors, darkColors, layout, radius, spacing } from '../../theme';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -377,6 +379,20 @@ const PostCard = ({
   const categoryColor = getCategoryColor(item.category);
   const isLiked = currentUserId && item.likedBy?.includes(currentUserId);
   const commentCount = item.comments?.length || 0;
+  const { getReaction, setReaction } = useReactions('journal');
+  const handleTapLike = () => {
+    if (isLiked) setReaction(item._id, null);
+    onLike(item._id, !!isLiked);
+  };
+  const handleReact = (key: ReactionKey) => {
+    if (isLiked && getReaction(item._id) === key) {
+      setReaction(item._id, null);
+      onLike(item._id, true);
+      return;
+    }
+    setReaction(item._id, key);
+    if (!isLiked) onLike(item._id, false);
+  };
 
   const [translatedText, setTranslatedText] = useState('');
   const [translatedTitle, setTranslatedTitle] = useState('');
@@ -552,20 +568,17 @@ const PostCard = ({
 
       <View style={[styles.cardFooter, { borderTopColor: c.borderBlue }]}>
         <View style={styles.actionGroup}>
-          <TouchableOpacity
-            style={styles.actionItem}
-            onPress={() => onLike(item._id, !!isLiked)}
+          <ReactionButton
+            active={!!isLiked}
+            reaction={getReaction(item._id)}
+            inactiveColor={c.textMuted}
+            text={String(item.likes ?? 0)}
+            showReactionLabel={false}
+            isDark={isDark}
             disabled={isLiking}
-          >
-            <Ionicons
-              name={isLiked ? 'heart' : 'heart-outline'}
-              size={22}
-              color={isLiked ? c.danger : c.textMuted}
-            />
-            <Text style={[styles.actionText, { color: isLiked ? c.danger : c.textMuted }]}>
-              {item.likes ?? 0}
-            </Text>
-          </TouchableOpacity>
+            onPress={handleTapLike}
+            onSelect={handleReact}
+          />
 
           <View style={styles.actionItem}>
             <Ionicons name="chatbubble-outline" size={20} color={c.textMuted} />
