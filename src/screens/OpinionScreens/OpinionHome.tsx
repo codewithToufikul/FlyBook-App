@@ -608,7 +608,7 @@ const OpinionHome = () => {
                 {/* ── Actions ── */}
                 <View style={[styles.actionBar, { borderTopColor: borderColor }]}>
                     <TouchableOpacity
-                        style={styles.actionBtn}
+                        style={[styles.actionBtn, liked && styles.actionBtnLiked]}
                         onPress={() => handleLike(p._id, liked)}
                         activeOpacity={0.7}
                     >
@@ -635,20 +635,39 @@ const OpinionHome = () => {
                     </TouchableOpacity>
                 </View>
 
-                {/* ── Comment Preview ── */}
+                {/* ── Comment Preview (latest 2, from post data) ── */}
                 {p.comments && p.comments.length > 0 && (
-                    <TouchableOpacity onPress={() => goDetail(p)} style={[styles.commentPreview, { borderTopColor: borderColor }]} activeOpacity={0.8}>
-                        <Image
-                            source={{ uri: p.comments[0].userProfileImage || 'https://via.placeholder.com/28' }}
-                            style={styles.commentAvatar}
-                        />
-                        <View style={[styles.commentBubble, { backgroundColor: inputBg }]}>
-                            <Text style={[styles.commentAuthor, { color: textPrimary }]}>{p.comments[0].userName}</Text>
-                            <Text style={[styles.commentBody, { color: isDark ? '#94a3b8' : '#475569' }]} numberOfLines={2}>
-                                {p.comments[0].comment}
-                            </Text>
-                        </View>
-                    </TouchableOpacity>
+                    <View style={[styles.commentPreviewWrap, { borderTopColor: borderColor }]}>
+                        {p.comments.slice(0, 2).map((cm: any, i: number) => (
+                            <TouchableOpacity
+                                key={cm._id || cm.id || i}
+                                onPress={() => goDetail(p)}
+                                style={styles.commentPreview}
+                                activeOpacity={0.8}
+                            >
+                                <Image
+                                    source={{ uri: cm.userProfileImage || cm.profileImage || 'https://via.placeholder.com/28' }}
+                                    style={styles.commentAvatar}
+                                />
+                                <View style={[styles.commentBubble, { backgroundColor: inputBg }]}>
+                                    <Text style={[styles.commentAuthor, { color: textPrimary }]} numberOfLines={1}>
+                                        {cm.userName || cm.name || 'FlyBook user'}
+                                    </Text>
+                                    <Text style={[styles.commentBody, { color: isDark ? '#a9bcd4' : '#3D4E66' }]} numberOfLines={2}>
+                                        {cm.comment || cm.text || ''}
+                                    </Text>
+                                </View>
+                            </TouchableOpacity>
+                        ))}
+                        {p.comments.length > 2 && (
+                            <TouchableOpacity onPress={() => goDetail(p)} activeOpacity={0.7} style={styles.viewAllComments}>
+                                <Text style={[styles.viewAllCommentsText, { color: c.primary }]}>
+                                    View all {p.comments.length} comments
+                                </Text>
+                                <Ionicons name="chevron-forward" size={14} color={c.primary} />
+                            </TouchableOpacity>
+                        )}
+                    </View>
                 )}
             </View>
         );
@@ -779,9 +798,9 @@ const styles = StyleSheet.create({
     feedSub: { fontSize: 13, fontWeight: '500', marginTop: 2 },
     // Create Card
     createCard: {
-        marginHorizontal: spacing.lg,
-        marginBottom: spacing.md,
-        borderRadius: radius.lg,
+        marginHorizontal: 12,
+        marginBottom: 12,
+        borderRadius: 20,
         borderWidth: 1,
         overflow: 'hidden',
         shadowColor: '#1450B4',
@@ -793,13 +812,14 @@ const styles = StyleSheet.create({
     createRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        padding: 14,
+        paddingHorizontal: 12,
+        paddingVertical: 12,
         gap: 10,
     },
     createInput: {
         flex: 1,
         paddingHorizontal: 16,
-        paddingVertical: 11,
+        paddingVertical: 10,
         borderRadius: 24,
     },
     createPlaceholder: {
@@ -837,9 +857,9 @@ const styles = StyleSheet.create({
     },
     // Post Card
     card: {
-        marginHorizontal: spacing.lg,
-        marginBottom: spacing.lg,
-        borderRadius: radius.lg,
+        marginHorizontal: 12,
+        marginBottom: 14,
+        borderRadius: 20,
         borderWidth: 1,
         overflow: 'hidden',
         shadowColor: '#1450B4',
@@ -852,21 +872,21 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         paddingHorizontal: 14,
-        paddingVertical: 12,
-        borderBottomWidth: 1,
+        paddingTop: 13,
+        paddingBottom: 4,
     },
     avatarWrap: {
         position: 'relative',
     },
     avatar: {
-        width: 46,
-        height: 46,
-        borderRadius: 23,
+        width: 44,
+        height: 44,
+        borderRadius: 22,
     },
     avatarRing: {
         position: 'absolute',
         inset: -2,
-        borderRadius: 25,
+        borderRadius: 24,
         borderWidth: 2,
         borderColor: '#38BDF8',
         opacity: 0.9,
@@ -883,8 +903,8 @@ const styles = StyleSheet.create({
         borderColor: '#fff',
     },
     authorName: {
-        fontSize: 15,
-        fontWeight: '800',
+        fontSize: 15.5,
+        fontWeight: '700',
         letterSpacing: -0.3,
     },
     metaRow: {
@@ -894,7 +914,7 @@ const styles = StyleSheet.create({
     },
     metaText: {
         fontSize: 11.5,
-        fontWeight: '600',
+        fontWeight: '500',
     },
     channelBadge: {
         flexDirection: 'row',
@@ -917,13 +937,14 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     bodyPad: {
-        paddingHorizontal: 16,
-        paddingVertical: 14,
+        paddingHorizontal: 14,
+        paddingTop: 6,
+        paddingBottom: 12,
     },
     bodyText: {
         fontSize: 15,
-        lineHeight: 24,
-        fontWeight: '500',
+        lineHeight: 23,
+        fontWeight: '400',
     },
     seeMore: {
         fontSize: 13,
@@ -964,14 +985,14 @@ const styles = StyleSheet.create({
     },
     postImg: { width: '100%', height: 280 },
     multiImgWrap: {
-        width: width - 60,
+        width: width - 52,
         height: 280,
         overflow: 'hidden',
         marginHorizontal: 14,
         marginBottom: 12,
         borderRadius: radius.md,
     },
-    multiPostImg: { width: width - 60, height: 280 },
+    multiPostImg: { width: width - 52, height: 280 },
     imgBadge: {
         position: 'absolute',
         top: 12,
@@ -1016,8 +1037,8 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        paddingHorizontal: 16,
-        paddingVertical: 10,
+        paddingHorizontal: 14,
+        paddingVertical: 8,
         borderTopWidth: 1,
     },
     statLeft: {
@@ -1056,8 +1077,14 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        paddingVertical: 11,
-        gap: 7,
+        paddingVertical: 10,
+        marginVertical: 4,
+        marginHorizontal: 4,
+        borderRadius: radius.pill,
+        gap: 6,
+    },
+    actionBtnLiked: {
+        backgroundColor: 'rgba(244,63,94,0.10)',
     },
     actionDiv: {
         width: 1,
@@ -1067,35 +1094,50 @@ const styles = StyleSheet.create({
         fontSize: 13,
         fontWeight: '700',
     },
+    commentPreviewWrap: {
+        borderTopWidth: 1,
+        paddingHorizontal: 14,
+        paddingTop: 10,
+        paddingBottom: 12,
+        gap: 8,
+    },
     commentPreview: {
         flexDirection: 'row',
         alignItems: 'flex-start',
-        paddingHorizontal: 14,
-        paddingBottom: 14,
-        paddingTop: 10,
-        borderTopWidth: 1,
         gap: 8,
     },
+    viewAllComments: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 2,
+        paddingLeft: 36,
+        paddingTop: 2,
+    },
+    viewAllCommentsText: {
+        fontSize: 12.5,
+        fontWeight: '700',
+    },
     commentAvatar: {
-        width: 30,
-        height: 30,
-        borderRadius: 15,
+        width: 28,
+        height: 28,
+        borderRadius: 14,
         marginTop: 2,
     },
     commentBubble: {
         flex: 1,
-        padding: 10,
+        paddingHorizontal: 11,
+        paddingVertical: 8,
         borderRadius: 14,
         borderTopLeftRadius: 4,
     },
     commentAuthor: {
-        fontSize: 13,
-        fontWeight: '800',
-        marginBottom: 2,
+        fontSize: 12.5,
+        fontWeight: '700',
+        marginBottom: 1,
     },
     commentBody: {
         fontSize: 13,
-        fontWeight: '500',
+        fontWeight: '400',
         lineHeight: 18,
     },
     sharedText: {
