@@ -10,6 +10,7 @@ import {
     ActivityIndicator,
     Dimensions,
     KeyboardAvoidingView,
+    Keyboard,
     Platform,
     Share,
     StatusBar,
@@ -27,6 +28,7 @@ import Toast from 'react-native-toast-message';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTheme } from '../../contexts/ThemeContext';
+import { layout } from '../../theme';
 import { countryToLanguage } from '../../utils/countryToLanguage';
 import { openLink, openPdfLink } from '../../utils/openLink';
 import ParsedText from 'react-native-parsed-text';
@@ -218,6 +220,18 @@ const PostDetails = () => {
 
     const [commentText, setCommentText] = useState('');
     const [isSubmittingComment, setIsSubmittingComment] = useState(false);
+
+    // Floating tab pill overlays the bottom of the screen: lift the comment
+    // bar above it, but drop the lift while the keyboard is open so the bar
+    // sits right on top of the keyboard instead of floating above it.
+    const [keyboardVisible, setKeyboardVisible] = useState(false);
+    useEffect(() => {
+        const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+        const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+        const showSub = Keyboard.addListener(showEvent, () => setKeyboardVisible(true));
+        const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardVisible(false));
+        return () => { showSub.remove(); hideSub.remove(); };
+    }, []);
     const [isLiking, setIsLiking] = useState(false);
     const [isShareSheetVisible, setShareSheetVisible] = useState(false);
 
@@ -582,7 +596,7 @@ const PostDetails = () => {
                 </ScrollView>
 
                 {/* Comment Input */}
-                <View style={[styles.inputContainer, isDark && { backgroundColor: '#0f172a', borderTopColor: '#1e293b' }]}>
+                <View style={[styles.inputContainer, isDark && { backgroundColor: '#0f172a', borderTopColor: '#1e293b' }, { marginBottom: keyboardVisible ? 0 : layout.tabBarClearance - 12 }]}>
                     <Image
                         source={{ uri: user?.profileImage || 'https://via.placeholder.com/36' }}
                         style={styles.inputUserImage}
