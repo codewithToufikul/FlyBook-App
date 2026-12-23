@@ -29,6 +29,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTheme } from '../../contexts/ThemeContext';
 import VideoPlayer from '../../components/VideoPlayer';
 import { openPdfLink } from '../../utils/openLink';
+import { colors, radius, spacing, shadow } from '../../theme';
+import GlassCard from '../../components/ui/GlassCard';
 
 const { width } = Dimensions.get('window');
 
@@ -495,119 +497,127 @@ const Profile = () => {
   if (!user) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#3B82F6" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   return (
-    <View style={[styles.container, isDark && { backgroundColor: '#0f172a' }]}>
+    <View style={styles.container}>
       <CustomHeader title='Profile' showSettingsIcon={true} />
       <ScrollView
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={[isDark ? '#2dd4bf' : '#0f766e']}
-            tintColor={isDark ? '#2dd4bf' : '#0f766e'}
+            colors={[colors.primary]}
+            tintColor={colors.primary}
           />
         }
         showsVerticalScrollIndicator={false}
       >
-        {/* Cover Photo */}
-        <View className="relative">
+        {/* Cover — light-blue solid shapes (Direction B); the user's own
+            cover photo still shows when one is set */}
+        <View style={styles.coverWrap}>
           <TouchableOpacity
             onPress={() => navigation.navigate('FullImageViewer', { imageUrl: user.coverImage || defaultCover })}
             activeOpacity={0.9}
+            style={styles.coverTouch}
           >
-            <Image
-              source={{ uri: user.coverImage || defaultCover }}
-              className="w-full h-48 bg-slate-200 dark:bg-slate-800"
-              resizeMode="cover"
-            />
+            <View style={styles.coverCircleLarge} />
+            <View style={styles.coverCircleSmall} />
+            <View style={styles.coverRing} />
+            {user.coverImage ? (
+              <Image
+                source={{ uri: user.coverImage }}
+                style={styles.coverImage}
+                resizeMode="cover"
+              />
+            ) : null}
           </TouchableOpacity>
           <TouchableOpacity
             onPress={handleCoverImageUpload}
             disabled={uploadingCover}
-            className="absolute bottom-3 right-3 bg-white dark:bg-slate-800 rounded-full p-2.5 shadow-lg"
+            style={styles.coverCameraBtn}
             activeOpacity={0.7}
           >
             {uploadingCover ? (
-              <ActivityIndicator size="small" color="#3B82F6" />
+              <ActivityIndicator size="small" color="#FFFFFF" />
             ) : (
-              <Ionicons name="camera" size={20} color={isDark ? "#94A3B8" : "#3B82F6"} />
+              <Ionicons name="camera" size={18} color="#FFFFFF" />
             )}
           </TouchableOpacity>
         </View>
 
         {/* Profile Section */}
-        <View className="px-4 -mt-16">
-          <View className="items-center">
-            <View className="relative">
+        <View style={styles.profileSection}>
+          <View style={styles.profileHead}>
+            <View style={styles.avatarWrap}>
               <TouchableOpacity
                 onPress={() => navigation.navigate('FullImageViewer', { imageUrl: user.profileImage || defaultAvatar })}
                 activeOpacity={0.9}
               >
                 <Image
                   source={{ uri: user.profileImage || defaultAvatar }}
-                  className="w-32 h-32 rounded-full border-4 border-white dark:border-slate-900 bg-slate-100 dark:bg-slate-800"
+                  style={styles.avatarImage}
                 />
               </TouchableOpacity>
               {user.verified && (
-                <View className="absolute bottom-1 right-1 bg-blue-500 rounded-full p-1">
+                <View style={styles.verifiedBadge}>
                   <Ionicons name="checkmark" size={16} color="white" />
                 </View>
               )}
               <TouchableOpacity
                 onPress={handleProfileImageUpload}
                 disabled={uploadingProfile}
-                className="absolute -bottom-1 -right-1 bg-blue-500 rounded-full p-2"
+                style={styles.avatarCameraBtn}
                 activeOpacity={0.7}
               >
                 {uploadingProfile ? (
                   <ActivityIndicator size="small" color="white" />
                 ) : (
-                  <Ionicons name="camera" size={16} color="white" />
+                  <Ionicons name="camera" size={15} color="white" />
                 )}
               </TouchableOpacity>
             </View>
 
-            <Text className="text-2xl font-bold text-gray-900 dark:text-slate-100 mt-3">{user.name}</Text>
-            {user.userName && <Text className="text-sm text-gray-500 dark:text-slate-400 mt-1">@{user.userName}</Text>}
+            <Text style={styles.profileName}>{user.name}</Text>
+            {user.userName && <Text style={styles.profileUsername}>@{user.userName}</Text>}
 
-            <View className="flex-row items-center gap-6 mt-4">
-              <View className="items-center">
-                <Text className="text-xl font-bold text-gray-900 dark:text-slate-100">{posts.length}</Text>
-                <Text className="text-xs text-gray-500 dark:text-slate-400">Posts</Text>
+            {/* Stats — one glass card with dividers */}
+            <GlassCard style={styles.statsCard}>
+              <View style={styles.statItem}>
+                <Text style={styles.statNumber}>{posts.length}</Text>
+                <Text style={styles.statLabel}>Posts</Text>
               </View>
               <TouchableOpacity
                 onPress={() => setActiveTab('friends')}
-                className="items-center"
+                style={[styles.statItem, styles.statDivider]}
                 activeOpacity={0.7}
               >
-                <Text className="text-xl font-bold text-gray-900 dark:text-slate-100">{friends.length}</Text>
-                <Text className="text-xs text-gray-500 dark:text-slate-400">Friends</Text>
+                <Text style={styles.statNumber}>{friends.length}</Text>
+                <Text style={styles.statLabel}>Friends</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => navigation.navigate('Wallet')}
-                className="items-center"
+                style={[styles.statItem, styles.statDivider]}
                 activeOpacity={0.7}
               >
-                <Text className="text-xl font-bold text-gray-900 dark:text-slate-100">{Number(user.flyWallet || user.coins || 0).toFixed(2)}</Text>
-                <Text className="text-xs text-gray-500 dark:text-slate-400">Wallet</Text>
+                <Text style={styles.statNumber}>{Number(user.flyWallet || user.coins || 0).toFixed(2)}</Text>
+                <Text style={styles.statLabel}>Wallet</Text>
               </TouchableOpacity>
-            </View>
+            </GlassCard>
           </View>
 
           {/* Tabs */}
-          <View className={`flex-row border-b ${isDark ? 'border-slate-800' : 'border-gray-200'} mt-6`}>
+          <View style={styles.tabsRow}>
             {(['posts', 'friends', 'about'] as const).map((tab) => (
               <TouchableOpacity
                 key={tab}
                 onPress={() => setActiveTab(tab)}
-                className={`flex-1 py-3 ${activeTab === tab ? `border-b-2 ${isDark ? 'border-teal-500' : 'border-blue-500'}` : ''}`}
+                style={[styles.tabButton, activeTab === tab && styles.tabButtonActive]}
               >
-                <Text className={`text-center font-semibold capitalize ${activeTab === tab ? (isDark ? 'text-teal-500' : 'text-blue-500') : 'text-gray-500 dark:text-slate-400'}`}>
+                <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>
                   {tab}
                 </Text>
               </TouchableOpacity>
@@ -619,12 +629,14 @@ const Profile = () => {
             {activeTab === 'posts' && (
               <View>
                 {loadingPosts ? (
-                  <View className="py-8"><ActivityIndicator size="large" color="#3B82F6" /></View>
+                  <View className="py-8"><ActivityIndicator size="large" color={colors.primary} /></View>
                 ) : posts.length === 0 ? (
-                  <View className="bg-white dark:bg-slate-900 rounded-xl p-8 items-center border border-gray-100 dark:border-slate-800">
-                    <Ionicons name="document-text-outline" size={48} color={isDark ? "#475569" : "#9CA3AF"} />
-                    <Text className="text-gray-500 dark:text-slate-400 mt-3 text-center">No posts yet</Text>
-                  </View>
+                  <GlassCard style={styles.emptyCard}>
+                    <View style={styles.emptyIconCircle}>
+                      <Ionicons name="document-text-outline" size={32} color={colors.primary} />
+                    </View>
+                    <Text style={styles.emptyText}>No posts yet</Text>
+                  </GlassCard>
                 ) : (
                   posts.map((postItem) => (
                     <View key={postItem._id} style={[styles.postCard, isDark && { backgroundColor: '#1e293b', borderBottomWidth: 0, shadowOpacity: 0 }]}>
@@ -843,12 +855,14 @@ const Profile = () => {
             {activeTab === 'friends' && (
               <View>
                 {loadingFriends ? (
-                  <View className="py-8"><ActivityIndicator size="large" color={isDark ? "#14b8a6" : "#3B82F6"} /></View>
+                  <View className="py-8"><ActivityIndicator size="large" color={colors.primary} /></View>
                 ) : friends.length === 0 ? (
-                  <View className="bg-white dark:bg-slate-900 rounded-xl p-8 items-center border border-gray-100 dark:border-slate-800">
-                    <Ionicons name="people-outline" size={48} color={isDark ? "#475569" : "#9CA3AF"} />
-                    <Text className="text-gray-500 dark:text-slate-400 mt-3 text-center">No friends yet</Text>
-                  </View>
+                  <GlassCard style={styles.emptyCard}>
+                    <View style={styles.emptyIconCircle}>
+                      <Ionicons name="people-outline" size={32} color={colors.primary} />
+                    </View>
+                    <Text style={styles.emptyText}>No friends yet</Text>
+                  </GlassCard>
                 ) : (
                   friends.map((friend) => (
                     <TouchableOpacity
@@ -929,12 +943,199 @@ const Profile = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: colors.background,
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: colors.background,
+  },
+  // --- Direction B profile header ---
+  coverWrap: {
+    position: 'relative',
+    height: 192,
+    backgroundColor: colors.blobBlue,
+    overflow: 'hidden',
+  },
+  coverTouch: {
+    flex: 1,
+  },
+  coverCircleLarge: {
+    position: 'absolute',
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    top: -110,
+    left: -50,
+    backgroundColor: colors.blobSky,
+    opacity: 0.55,
+  },
+  coverCircleSmall: {
+    position: 'absolute',
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    bottom: -80,
+    left: 90,
+    backgroundColor: 'rgba(255,255,255,0.35)',
+  },
+  coverRing: {
+    position: 'absolute',
+    width: 104,
+    height: 104,
+    borderRadius: 52,
+    top: 26,
+    right: 34,
+    borderWidth: 16,
+    borderColor: 'rgba(255,255,255,0.28)',
+  },
+  coverImage: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+  },
+  coverCameraBtn: {
+    position: 'absolute',
+    bottom: spacing.md,
+    right: spacing.md,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+    ...shadow.floating,
+  },
+  profileSection: {
+    paddingHorizontal: spacing.lg,
+    marginTop: -64,
+  },
+  profileHead: {
+    alignItems: 'center',
+  },
+  avatarWrap: {
+    position: 'relative',
+  },
+  avatarImage: {
+    width: 124,
+    height: 124,
+    borderRadius: 62,
+    borderWidth: 5,
+    borderColor: colors.cardSolid,
+    backgroundColor: colors.iconTile,
+    ...shadow.floating,
+  },
+  verifiedBadge: {
+    position: 'absolute',
+    bottom: 4,
+    right: 4,
+    padding: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
+  },
+  avatarCameraBtn: {
+    position: 'absolute',
+    bottom: -4,
+    right: -4,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+    borderWidth: 2.5,
+    borderColor: colors.cardSolid,
+  },
+  profileName: {
+    marginTop: spacing.md,
+    fontSize: 24,
+    fontWeight: '800',
+    color: colors.text,
+    textAlign: 'center',
+  },
+  profileUsername: {
+    marginTop: 2,
+    fontSize: 14,
+    color: colors.textMuted,
+    textAlign: 'center',
+  },
+  statsCard: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 18,
+    paddingVertical: spacing.lg,
+    borderRadius: radius.xl,
+  },
+  statItem: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  statDivider: {
+    borderLeftWidth: 1,
+    borderLeftColor: colors.borderBlue,
+  },
+  statNumber: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: colors.text,
+  },
+  statLabel: {
+    marginTop: 2,
+    fontSize: 12,
+    color: colors.textMuted,
+  },
+  tabsRow: {
+    flexDirection: 'row',
+    marginTop: 22,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderBlue,
+  },
+  tabButton: {
+    flex: 1,
+    paddingVertical: spacing.md,
+    borderBottomWidth: 2.5,
+    borderBottomColor: 'transparent',
+    marginBottom: -1,
+  },
+  tabButtonActive: {
+    borderBottomColor: colors.primary,
+  },
+  tabText: {
+    textAlign: 'center',
+    fontSize: 15,
+    fontWeight: '600',
+    textTransform: 'capitalize',
+    color: colors.textMuted,
+  },
+  tabTextActive: {
+    color: colors.primary,
+  },
+  emptyCard: {
+    alignItems: 'center',
+    paddingVertical: 36,
+    paddingHorizontal: spacing.xl,
+    borderRadius: radius.xl,
+  },
+  emptyIconCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.iconTile,
+  },
+  emptyText: {
+    marginTop: 14,
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.text,
+    textAlign: 'center',
   },
   postCard: {
     backgroundColor: '#FFFFFF',

@@ -1,10 +1,15 @@
 import React from 'react';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+    createBottomTabNavigator,
+    type BottomTabBarProps,
+} from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useSocket } from '../contexts/SocketContext';
 import { useTheme } from '../contexts/ThemeContext';
-import TabBarIcon from '../components/TabBarIcon';
 import ErrorBoundary from '../components/ErrorBoundary';
+import { colors, darkColors, radius, shadow, spacing } from '../theme';
 import HomeStack from './stacks/HomeStacks';
 import SearchStack from './stacks/SearchStacks';
 import OpinionStack from './stacks/OpimionStack';
@@ -29,55 +34,147 @@ const SafeSearch = withErrorBoundary(SearchStack, 'Search');
 const SafeOpinion = withErrorBoundary(OpinionStack, 'Opinions');
 const SafeHome = withErrorBoundary(HomeStack, 'Home');
 
-export default function MainTabs() {
+const TAB_ICONS: Record<string, string> = {
+    NearBooks: 'location-outline',
+    Notifications: 'notifications-outline',
+    Search: 'search-outline',
+    Opinion: 'document-text-outline',
+    Home: 'home-outline',
+};
+
+// Floating glass pill tab bar: the active tab sits on a primary pill,
+// the rest stay muted. Route order, labels and the notification badge
+// are unchanged from the default bar.
+function FloatingTabBar({
+    state,
+    descriptors,
+    navigation,
+    badgeCount,
+    isDark,
+}: BottomTabBarProps & { badgeCount: number; isDark: boolean }) {
     const insets = useSafeAreaInsets();
+    const c = isDark ? darkColors : colors;
+
+    return (
+        <View
+            style={[
+                styles.barWrap,
+                { bottom: insets.bottom + spacing.md },
+            ]}
+            pointerEvents="box-none"
+        >
+            <View
+                style={[
+                    styles.bar,
+                    {
+                        backgroundColor: isDark
+                            ? 'rgba(19,31,51,0.92)'
+                            : 'rgba(255,255,255,0.92)',
+                        borderColor: c.borderBlue,
+                    },
+                ]}
+            >
+                {state.routes.map((route, index) => {
+                    const { options } = descriptors[route.key];
+                    const label =
+                        typeof options.tabBarLabel === 'string'
+                            ? options.tabBarLabel
+                            : route.name;
+                    const isFocused = state.index === index;
+                    const showBadge =
+                        route.name === 'Notifications' && badgeCount > 0;
+
+                    const onPress = () => {
+                        const event = navigation.emit({
+                            type: 'tabPress',
+                            target: route.key,
+                            canPreventDefault: true,
+                        });
+                        if (!isFocused && !event.defaultPrevented) {
+                            navigation.navigate(route.name, route.params);
+                        }
+                    };
+
+                    const onLongPress = () => {
+                        navigation.emit({
+                            type: 'tabLongPress',
+                            target: route.key,
+                        });
+                    };
+
+                    return (
+                        <TouchableOpacity
+                            key={route.key}
+                            accessibilityRole="button"
+                            accessibilityState={
+                                isFocused ? { selected: true } : {}
+                            }
+                            accessibilityLabel={options.tabBarAccessibilityLabel}
+                            testID={options.tabBarButtonTestID}
+                            onPress={onPress}
+                            onLongPress={onLongPress}
+                            activeOpacity={0.8}
+                            style={[
+                                styles.tabItem,
+                                isFocused && { backgroundColor: c.primary },
+                            ]}
+                        >
+                            <View>
+                                <Ionicons
+                                    name={TAB_ICONS[route.name] ?? 'home-outline'}
+                                    size={22}
+                                    color={isFocused ? '#FFFFFF' : c.textMuted}
+                                />
+                                {showBadge && (
+                                    <View
+                                        style={[
+                                            styles.badge,
+                                            { backgroundColor: c.danger },
+                                        ]}
+                                    >
+                                        <Text style={styles.badgeText}>
+                                            {badgeCount > 99 ? '99+' : badgeCount}
+                                        </Text>
+                                    </View>
+                                )}
+                            </View>
+                            <Text
+                                numberOfLines={1}
+                                style={[
+                                    styles.tabLabel,
+                                    {
+                                        color: isFocused
+                                            ? '#FFFFFF'
+                                            : c.textMuted,
+                                        fontWeight: isFocused ? '700' : '500',
+                                    },
+                                ]}
+                            >
+                                {label}
+                            </Text>
+                        </TouchableOpacity>
+                    );
+                })}
+            </View>
+        </View>
+    );
+}
+
+export default function MainTabs() {
     const { unreadNotifyCount } = useSocket();
     const { isDark } = useTheme();
-
-    const activeColor = isDark ? '#14b8a6' : '#0f766e'; // teal-500 : teal-700
-    const inactiveColor = isDark ? '#94a3b8' : '#9ca3af'; // slate-400 : gray-400
-    const bgColor = isDark ? '#1e293b' : '#ffffff'; // slate-800 : white
 
     return (
         <Tab.Navigator
             initialRouteName="Home"
-            screenOptions={({ route }) => ({
-                headerShown: false,
-
-                tabBarShowLabel: true,
-
-                tabBarStyle: {
-                    height: 64 + insets.bottom,
-                    paddingBottom: insets.bottom,
-                    paddingTop: 6,
-                    backgroundColor: bgColor,
-                    borderTopColor: isDark ? '#334155' : '#e5e7eb',
-                },
-
-                tabBarLabelStyle: {
-                    fontSize: 10,
-                    marginTop: 4,
-                    fontWeight: '500',
-                },
-
-                tabBarActiveTintColor: '#0f766e',
-                tabBarInactiveTintColor: '#9ca3af',
-
-                tabBarIcon: ({ focused }) => (
-                    <TabBarIcon name={route.name} focused={focused} />
-                ),
-
-                tabBarBadge: route.name === 'Notifications' && unreadNotifyCount > 0
-                    ? (unreadNotifyCount > 99 ? '99+' : unreadNotifyCount)
-                    : undefined,
-
-                tabBarBadgeStyle: {
-                    backgroundColor: '#EF4444',
-                    color: '#FFFFFF',
-                    fontSize: 10,
-                    fontWeight: 'bold',
-                }
-            })}
+            screenOptions={{ headerShown: false }}
+            tabBar={(props) => (
+                <FloatingTabBar
+                    {...props}
+                    badgeCount={unreadNotifyCount}
+                    isDark={isDark}
+                />
+            )}
         >
             <Tab.Screen name="NearBooks" component={SafeNearBooks} />
             <Tab.Screen name="Notifications" component={SafeNotifications} />
@@ -87,3 +184,43 @@ export default function MainTabs() {
         </Tab.Navigator>
     );
 }
+
+const styles = StyleSheet.create({
+    barWrap: {
+        position: 'absolute',
+        left: spacing.lg,
+        right: spacing.lg,
+    },
+    bar: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        height: 66,
+        borderRadius: radius.pill,
+        borderWidth: 1,
+        paddingHorizontal: 6,
+        paddingVertical: 6,
+        ...shadow.floating,
+    },
+    tabItem: {
+        flex: 1,
+        height: '100%',
+        borderRadius: 26,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 2,
+        paddingHorizontal: 2,
+    },
+    tabLabel: { fontSize: 10 },
+    badge: {
+        position: 'absolute',
+        top: -5,
+        right: -12,
+        minWidth: 17,
+        height: 17,
+        borderRadius: radius.pill,
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: 4,
+    },
+    badgeText: { color: '#FFFFFF', fontSize: 9, fontWeight: '700' },
+});

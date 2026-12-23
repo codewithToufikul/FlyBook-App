@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { View, Text, Image, Pressable, Alert } from 'react-native';
+import { View, Text, Image, Pressable, Alert, StyleSheet } from 'react-native';
 import { DrawerContentScrollView } from '@react-navigation/drawer';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 
 import { useAuth } from '../hooks/useAuth';
-import { useTheme } from '../contexts/ThemeContext';
 import { ButtonLoader } from './common';
-import ArrowRightIcon from '../icons/ArrowRightIcon';
+import { colors, radius, spacing } from '../theme';
+import GlassCard from './ui/GlassCard';
 import HomeThinIcon from '../icons/HomeThinIcon';
 import FriendsIcon from '../icons/FriendsIcon';
 import LibraryIcon from '../icons/LibraryIcon';
@@ -143,7 +143,6 @@ const MENU_SECTIONS = [
 export default function CustomDrawer(props: any) {
   const { navigation, state } = props;
   const { user, logout } = useAuth();
-  const { isDark } = useTheme();
   const [loggingOut, setLoggingOut] = useState(false);
 
   // Helper to get the deeply nested active route name
@@ -202,59 +201,59 @@ export default function CustomDrawer(props: any) {
   const defaultAvatar = 'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png';
 
   return (
-    <View className="flex-1 bg-gray-50 dark:bg-slate-950">
-      {/* Premium Header with Gradient Effect */}
-      <Pressable
-        onPress={() => navigation.navigate('MainTabs', { screen: 'Home', params: { screen: 'Profile' } })}
-        className="bg-white dark:bg-slate-900 pt-3 pb-4 px-5 rounded-3xl mx-4 mt-20 shadow-lg shadow-gray-200 dark:shadow-none border border-gray-100 dark:border-slate-800"
-        android_ripple={{ color: isDark ? '#334155' : '#f3f4f6' }}
-      >
-        <View className="flex-row items-center gap-4 mt-2">
+    <View style={styles.container}>
+      {/* Profile header — glass card (Direction B) */}
+      <GlassCard style={styles.headerCard}>
+        <Pressable
+          onPress={() => navigation.navigate('MainTabs', { screen: 'Home', params: { screen: 'Profile' } })}
+          style={styles.headerInner}
+          android_ripple={{ color: colors.iconTile }}
+        >
           {/* Profile Image with Ring */}
-          <View className="relative ">
+          <View style={styles.avatarWrap}>
             <Image
               source={{ uri: user?.profileImage || defaultAvatar }}
-              className="w-16 h-16 rounded-full border-3 border-white/30 dark:border-slate-700/30"
+              style={styles.avatar}
             />
-            <View className="absolute bottom-0 right-0 w-5 h-5 bg-green-400 rounded-full border-2 border-white dark:border-slate-800" />
+            <View style={styles.onlineDot} />
           </View>
 
           {/* User Info */}
-          <View className="flex-1">
-            <Text className="text-black dark:text-slate-50 text-lg font-bold leading-tight">
+          <View style={styles.headerInfo}>
+            <Text style={styles.headerName} numberOfLines={1}>
               {user?.name || 'User'}
             </Text>
-            <Text className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">
+            <Text style={styles.headerEmail} numberOfLines={1}>
               {user?.email || 'user@flybook.com'}
             </Text>
             {user?.coins !== undefined && (
-              <View className="flex-row items-center mt-1">
-                <Ionicons name="wallet-outline" size={14} color="#F59E0B" />
-                <Text className="text-amber-500 text-xs font-semibold ml-1">
+              <View style={styles.coinsPill}>
+                <Ionicons name="wallet-outline" size={12} color={colors.amber} />
+                <Text style={styles.coinsText}>
                   {Number(user.coins || 0).toFixed(2)} coins
                 </Text>
               </View>
             )}
           </View>
-        </View>
-      </Pressable>
+        </Pressable>
+      </GlassCard>
 
       {/* Menu Content */}
       <DrawerContentScrollView
         {...props}
-        className="flex-1 "
+        style={styles.scroll}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 20 }}
+        contentContainerStyle={styles.scrollContent}
       >
         {MENU_SECTIONS.map((section) => (
-          <View key={section.title} className="mb-6">
+          <View key={section.title} style={styles.section}>
             {/* Section Header */}
-            <Text className="text-gray-400 dark:text-slate-500 text-xs font-bold uppercase tracking-wider px-5 mb-2">
+            <Text style={styles.sectionLabel}>
               {section.title}
             </Text>
 
             {/* Section Items */}
-            <View className="bg-white dark:bg-slate-900 mx-3 rounded-2xl overflow-hidden shadow-sm shadow-gray-200 dark:shadow-none border border-gray-100 dark:border-slate-800">
+            <GlassCard style={styles.sectionCard}>
               {section.items.map((item, itemIndex) => {
                 // Check if this item is active
                 const isActive = item.params
@@ -272,31 +271,31 @@ export default function CustomDrawer(props: any) {
                   />
                 );
               })}
-            </View>
+            </GlassCard>
           </View>
         ))}
 
         {/* App Version & Branding */}
-        <View className="items-center mt-6 px-5 pb-6">
-          <Text className="text-gray-400 dark:text-slate-500 text-xs">FlyBook v1.0.0</Text>
-          <Text className="text-gray-400 dark:text-slate-500 text-xs mt-1">Your Social Learning Platform</Text>
+        <View style={styles.versionWrap}>
+          <Text style={styles.versionText}>FlyBook v1.0.0</Text>
+          <Text style={[styles.versionText, styles.versionSub]}>Your Social Learning Platform</Text>
         </View>
       </DrawerContentScrollView>
 
-      {/* Premium Logout Button */}
-      <View className="px-5 pb-8 pt-2">
+      {/* Logout — red-tint card */}
+      <View style={styles.logoutWrap}>
         <Pressable
           onPress={handleLogout}
           disabled={loggingOut}
-          className="bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900/30 py-3.5 rounded-xl flex-row items-center justify-center gap-2 shadow-sm shadow-red-100 dark:shadow-none"
-          android_ripple={{ color: isDark ? '#450a0a' : '#fef2f2' }}
+          style={styles.logoutBtn}
+          android_ripple={{ color: colors.dangerTint }}
         >
           {loggingOut ? (
-            <ButtonLoader color="#EF4444" size="small" />
+            <ButtonLoader color={colors.danger} size="small" />
           ) : (
             <>
-              <Ionicons name="log-out-outline" size={20} color="#EF4444" />
-              <Text className="text-red-500 font-semibold text-base">Logout</Text>
+              <Ionicons name="log-out-outline" size={19} color={colors.danger} />
+              <Text style={styles.logoutText}>Logout</Text>
             </>
           )}
         </Pressable>
@@ -307,7 +306,7 @@ export default function CustomDrawer(props: any) {
 
 
 
-// Enhanced Drawer Item Component
+// Drawer menu row — light-blue icon tile, muted chevron (Direction B)
 function DrawerItem({
   label,
   Icon,
@@ -321,38 +320,210 @@ function DrawerItem({
   active: boolean;
   isLast: boolean;
 }) {
-  const { isDark } = useTheme();
-
   return (
     <Pressable
       onPress={onPress}
-      className={`flex-row items-center px-4 py-3.5 transition-colors duration-200
-        ${active ? (isDark ? 'bg-teal-500/10' : 'bg-teal-50') : (isDark ? 'bg-slate-900' : 'bg-white')}
-        ${!isLast ? (isDark ? 'border-b border-slate-800' : 'border-b border-gray-100') : ''}
-      `}
-      android_ripple={{ color: isDark ? '#115e59' : '#f0fdfa' }}
+      style={[
+        styles.row,
+        active && styles.rowActive,
+        !isLast && styles.rowGap,
+      ]}
+      android_ripple={{ color: colors.iconTile }}
     >
-      {/* Icon Container */}
-      <View className={`w-10 h-10 rounded-full items-center justify-center
-        ${active ? (isDark ? 'bg-teal-500/20' : 'bg-teal-100') : (isDark ? 'bg-slate-800' : 'bg-gray-100')}
-      `}>
-        <Icon size={20} color={active ? '#14b8a6' : (isDark ? '#64748b' : '#9ca3af')} />
+      {/* Icon tile */}
+      <View style={[styles.iconTile, active && styles.iconTileActive]}>
+        <Icon size={18} color={active ? '#FFFFFF' : colors.primary} />
       </View>
 
       {/* Label */}
-      <Text className={`flex-1 ml-3 font-medium text-base
-        ${active ? (isDark ? 'text-teal-400' : 'text-teal-700') : (isDark ? 'text-slate-300' : 'text-gray-700')}
-      `}>
+      <Text style={[styles.rowLabel, active && styles.rowLabelActive]}>
         {label}
       </Text>
 
       {/* Active Indicator */}
-      <View className="flex-row items-center gap-2">
-        {active && (
-          <View className="w-2 h-2 rounded-full bg-teal-500" />
-        )}
-        <ArrowRightIcon size={20} color={active ? '#14b8a6' : '#d1d5db'} />
+      <View style={styles.rowTrailing}>
+        {active && <View style={styles.activeDot} />}
+        <Ionicons
+          name="chevron-forward"
+          size={17}
+          color={active ? colors.primary : colors.textFaint}
+        />
       </View>
     </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  headerCard: {
+    marginHorizontal: spacing.lg,
+    marginTop: 80,
+    borderRadius: radius.xl,
+  },
+  headerInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 14,
+    borderRadius: radius.xl,
+  },
+  avatarWrap: {
+    position: 'relative',
+  },
+  avatar: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    borderWidth: 3,
+    borderColor: colors.blobBlue,
+    backgroundColor: colors.iconTile,
+  },
+  onlineDot: {
+    position: 'absolute',
+    bottom: 1,
+    right: 1,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: colors.success,
+    borderWidth: 2.5,
+    borderColor: colors.cardSolid,
+  },
+  headerInfo: {
+    flex: 1,
+  },
+  headerName: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  headerEmail: {
+    fontSize: 13,
+    color: colors.textMuted,
+    marginTop: 1,
+  },
+  coinsPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    marginTop: 7,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(232,163,61,0.16)',
+  },
+  coinsText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#B97A1E',
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingTop: spacing.lg,
+    paddingBottom: 20,
+  },
+  section: {
+    marginBottom: spacing.xl,
+  },
+  sectionLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    color: colors.textFaint,
+    paddingHorizontal: spacing.xl,
+    marginBottom: spacing.sm,
+  },
+  sectionCard: {
+    marginHorizontal: spacing.lg,
+    padding: 6,
+    borderRadius: radius.xl,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+    borderRadius: radius.md,
+  },
+  rowActive: {
+    backgroundColor: colors.iconTile,
+  },
+  rowGap: {
+    marginBottom: 2,
+  },
+  iconTile: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.iconTile,
+  },
+  iconTileActive: {
+    backgroundColor: colors.primary,
+  },
+  rowLabel: {
+    flex: 1,
+    marginLeft: spacing.md,
+    fontSize: 15,
+    fontWeight: '500',
+    color: colors.text,
+  },
+  rowLabelActive: {
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  rowTrailing: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  activeDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.primary,
+  },
+  versionWrap: {
+    alignItems: 'center',
+    marginTop: spacing.sm,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.xl,
+  },
+  versionText: {
+    fontSize: 12,
+    color: colors.textFaint,
+  },
+  versionSub: {
+    marginTop: 4,
+  },
+  logoutWrap: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: 32,
+    paddingTop: spacing.sm,
+  },
+  logoutBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingVertical: 14,
+    borderRadius: radius.lg,
+    backgroundColor: colors.dangerTint,
+    borderWidth: 1,
+    borderColor: 'rgba(214,69,69,0.18)',
+  },
+  logoutText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: colors.danger,
+  },
+});

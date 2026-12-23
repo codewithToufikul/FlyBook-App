@@ -28,6 +28,8 @@ import { get, post } from '../../services/api';
 import { useTheme } from '../../contexts/ThemeContext';
 import Toast from 'react-native-toast-message';
 import { countryToLanguage } from '../../utils/countryToLanguage';
+import GlassCard from '../../components/ui/GlassCard';
+import { colors, darkColors, radius, spacing } from '../../theme';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -67,22 +69,6 @@ interface Category {
   category: string;
 }
 
-// ─── Category color palette ───────────────────────────────────────────────────
-
-const CATEGORY_COLORS: Record<string, { bg: string; text: string; glow: string }> = {
-  All: { bg: '#6C63FF', text: '#fff', glow: '#6C63FF44' },
-  Science: { bg: '#43CBFF', text: '#0a2540', glow: '#43CBFF44' },
-  History: { bg: '#F9A826', text: '#2d1a00', glow: '#F9A82644' },
-  Technology: { bg: '#56CFE1', text: '#0a2540', glow: '#56CFE144' },
-  'Book War': { bg: '#FF9A9E', text: '#3b0000', glow: '#FF9A9E44' },
-  Philosophy: { bg: '#A18CD1', text: '#1a0040', glow: '#A18CD144' },
-  Literature: { bg: '#FDDB92', text: '#3b2a00', glow: '#FDDB9244' },
-  Economics: { bg: '#84FAB0', text: '#0a3020', glow: '#84FAB044' },
-};
-
-const getChipColor = (cat: string) =>
-  CATEGORY_COLORS[cat] ?? { bg: '#6C63FF', text: '#fff', glow: '#6C63FF44' };
-
 // ─── API ──────────────────────────────────────────────────────────────────────
 
 interface FetchPostsResponse {
@@ -118,10 +104,10 @@ const formatDate = (iso?: string): string => {
 
 const getCategoryColor = (category?: string): string => {
   const map: Record<string, string> = {
-    Science: '#43CBFF', History: '#F9A826', Technology: '#56CFE1',
-    'Book War': '#FF9A9E', Philosophy: '#A18CD1',
+    Science: '#0284C7', History: '#B45309', Technology: '#0E7490',
+    'Book War': colors.danger, Philosophy: '#6D28D9',
   };
-  return map[category ?? ''] ?? '#6C63FF';
+  return map[category ?? ''] ?? colors.primary;
 };
 
 // ─── Category Filter Bar ──────────────────────────────────────────────────────
@@ -165,11 +151,17 @@ const CategoryFilterBar = ({
     ...categories,
   ];
 
+  const c = isDark ? darkColors : colors;
+
   return (
     <Animated.View
       style={[
         filterStyles.wrapper,
-        isDark && { backgroundColor: '#0f172a', borderBottomColor: '#1e293b' },
+        {
+          backgroundColor: isDark
+            ? 'rgba(11,20,36,0.92)'
+            : 'rgba(246,249,255,0.92)',
+        },
         { top, transform: [{ translateY }] },
       ]}
     >
@@ -180,7 +172,6 @@ const CategoryFilterBar = ({
       >
         {allCategories.map((cat) => {
           const isActive = activeCategory === cat.category;
-          const colors = getChipColor(cat.category);
           const anim = getAnim(cat.category);
 
           return (
@@ -192,36 +183,28 @@ const CategoryFilterBar = ({
                   filterStyles.chip,
                   isActive
                     ? {
-                      backgroundColor: colors.bg,
-                      shadowColor: colors.bg,
-                      shadowOpacity: 0.5,
-                      shadowRadius: 12,
+                      backgroundColor: c.primary,
+                      shadowColor: c.primary,
+                      shadowOpacity: 0.35,
+                      shadowRadius: 10,
                       shadowOffset: { width: 0, height: 4 },
-                      elevation: 6,
+                      elevation: 5,
                       borderColor: 'transparent',
                     }
                     : {
-                      backgroundColor: isDark ? '#1e293b' : '#F1F5F9',
-                      borderColor: isDark ? '#334155' : '#E2E8F0',
+                      backgroundColor: c.chip,
+                      borderColor: c.borderBlue,
                       shadowOpacity: 0,
                       elevation: 0,
                     },
                 ]}
               >
-                {isActive && (
-                  <View
-                    style={[
-                      filterStyles.activeGlow,
-                      { backgroundColor: colors.glow },
-                    ]}
-                  />
-                )}
                 <Text
                   style={[
                     filterStyles.chipText,
                     isActive
-                      ? { color: colors.text, fontWeight: '700' }
-                      : { color: isDark ? '#94a3b8' : '#64748B', fontWeight: '500' },
+                      ? { color: '#FFFFFF', fontWeight: '700' }
+                      : { color: c.textMuted, fontWeight: '600' },
                   ]}
                 >
                   {cat.category}
@@ -242,34 +225,20 @@ const filterStyles = StyleSheet.create({
     left: 0,
     right: 0,
     zIndex: 10,
-    backgroundColor: '#F7F7FB',
-    paddingBottom: 6,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0,0,0,0.05)',
-    // Subtle shadow so it feels elevated
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    elevation: 4,
+    paddingBottom: 2,
   },
   scrollContent: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    gap: 8,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 9,
+    gap: spacing.sm,
   },
   chip: {
-    paddingHorizontal: 15,
-    paddingVertical: 7,
-    borderRadius: 50,
-    borderWidth: 1.2,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: radius.pill,
+    borderWidth: 1,
     overflow: 'hidden',
     marginRight: 1,
-  },
-  activeGlow: {
-    position: 'absolute',
-    top: 0, left: 0, right: 0, bottom: 0,
-    borderRadius: 50,
   },
   chipText: {
     fontSize: 13,
@@ -296,7 +265,7 @@ const ShareSheet = ({
       id: 'share_profile',
       label: 'Share to Profile',
       icon: 'repeat-outline',
-      color: '#10b981',
+      color: colors.success,
       action: async () => {
         try {
           const res = await post<{ success: boolean }>('/opinion/share', {
@@ -316,7 +285,7 @@ const ShareSheet = ({
       id: 'share_native',
       label: 'Share via...',
       icon: 'share-social-outline',
-      color: '#6C63FF',
+      color: colors.primary,
       action: async () => {
         try {
           await Share.share({
@@ -332,7 +301,7 @@ const ShareSheet = ({
       id: 'copy_link',
       label: 'Copy Link',
       icon: 'copy-outline',
-      color: '#43CBFF',
+      color: '#0284C7',
       action: () => { Alert.alert('Success', 'Link copied to clipboard!'); onClose(); },
     },
     {
@@ -346,7 +315,7 @@ const ShareSheet = ({
       id: 'report',
       label: 'Report',
       icon: 'flag-outline',
-      color: '#FF6584',
+      color: colors.danger,
       action: () => { Alert.alert('Reported', 'Thank you for reporting this post.'); onClose(); },
     },
     {
@@ -361,26 +330,26 @@ const ShareSheet = ({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.modalOverlay} onPress={onClose}>
-        <View style={[styles.bottomSheet, isDark && { backgroundColor: '#0f172a' }]}>
-          <View style={[styles.sheetHandle, isDark && { backgroundColor: '#334155' }]} />
-          <Text style={[styles.sheetTitle, isDark && { color: '#f8fafc' }]}>Share Post</Text>
+        <View style={[styles.bottomSheet, isDark && { backgroundColor: darkColors.cardSolid }]}>
+          <View style={[styles.sheetHandle, isDark && { backgroundColor: darkColors.border }]} />
+          <Text style={[styles.sheetTitle, isDark && { color: darkColors.text }]}>Share Post</Text>
           <View style={styles.sheetOptions}>
             {shareOptions.map((option) => (
               <TouchableOpacity
                 key={option.id}
-                style={[styles.sheetOptionList, isDark && { borderBottomColor: '#1e293b' }]}
+                style={[styles.sheetOptionList, isDark && { borderBottomColor: darkColors.border }]}
                 onPress={option.action}
               >
                 <View style={[styles.optionIconCircle, { backgroundColor: option.color + '15' }]}>
                   <Ionicons name={option.icon} size={20} color={option.color} />
                 </View>
-                <Text style={[styles.optionLabelList, isDark && { color: '#cbd5e1' }]}>{option.label}</Text>
+                <Text style={[styles.optionLabelList, isDark && { color: darkColors.text }]}>{option.label}</Text>
                 <Ionicons name="chevron-forward" size={16} color={isDark ? '#475569' : '#DDD'} />
               </TouchableOpacity>
             ))}
           </View>
-          <TouchableOpacity style={[styles.cancelButton, isDark && { backgroundColor: '#1e293b' }]} onPress={onClose}>
-            <Text style={[styles.cancelButtonText, isDark && { color: '#94a3b8' }]}>Cancel</Text>
+          <TouchableOpacity style={[styles.cancelButton, isDark && { backgroundColor: darkColors.inputBg }]} onPress={onClose}>
+            <Text style={[styles.cancelButtonText, isDark && { color: darkColors.textMuted }]}>Cancel</Text>
           </TouchableOpacity>
         </View>
       </Pressable>
@@ -402,6 +371,7 @@ const PostCard = ({
   currentUserId?: string;
 }) => {
   const { isDark } = useTheme();
+  const c = isDark ? darkColors : colors;
   const navigation = useNavigation<NativeStackNavigationProp<any>>();
   const imageSource = item.postImage || item.image;
   const categoryColor = getCategoryColor(item.category);
@@ -513,12 +483,17 @@ const PostCard = ({
   return (
     <TouchableOpacity
       activeOpacity={0.92}
-      style={[styles.card, isDark && { backgroundColor: '#1e293b', shadowColor: '#000' }]}
       onPress={() => navigation.navigate('PostDetails', { post: item })}
     >
+      <GlassCard
+        style={[
+          styles.card,
+          isDark && { backgroundColor: c.card, borderColor: c.border },
+        ]}
+      >
       <View style={styles.cardHeader}>
         <View style={styles.cardMeta}>
-          <Text style={[styles.dateText, isDark && { color: '#64748b' }]}>{formatDate(item.createdAt)}</Text>
+          <Text style={[styles.dateText, { color: c.textFaint }]}>{formatDate(item.createdAt)}</Text>
         </View>
         {item.category ? (
           <View style={[styles.categoryBadge, { backgroundColor: categoryColor + '22' }]}>
@@ -527,13 +502,19 @@ const PostCard = ({
         ) : null}
       </View>
 
-      <Text style={[styles.title, isDark && { color: '#f8fafc' }]} numberOfLines={2}>
+      <Text style={[styles.title, { color: c.text }]} numberOfLines={2}>
         {showTranslated && translatedTitle ? translatedTitle : item.title}
       </Text>
 
+      {item.userName ? (
+        <Text style={[styles.authorText, { color: c.textMuted }]} numberOfLines={1}>
+          {item.userName}
+        </Text>
+      ) : null}
+
       {(item.postText || item.message) ? (
         <View style={{ marginBottom: 10 }}>
-          <Text style={[styles.body, isDark && { color: '#94a3b8' }, { marginBottom: 4 }]} numberOfLines={3}>
+          <Text style={[styles.body, { color: c.textMuted, marginBottom: 4 }]} numberOfLines={3}>
             {showTranslated && translatedText ? translatedText : (item.postText || item.message)}
           </Text>
           <TouchableOpacity
@@ -541,15 +522,15 @@ const PostCard = ({
             disabled={isTranslating}
             style={[
               styles.cardTranslateBtn,
-              isDark && { backgroundColor: '#334155', borderColor: '#475569' }
+              { backgroundColor: c.iconTile, borderColor: c.borderBlue },
             ]}
           >
             {isTranslating ? (
-              <ActivityIndicator size="small" color="#6C63FF" style={{ marginRight: 4 }} />
+              <ActivityIndicator size="small" color={c.primary} style={{ marginRight: 4 }} />
             ) : (
-              <Ionicons name="language-outline" size={14} color="#6C63FF" style={{ marginRight: 4 }} />
+              <Ionicons name="language-outline" size={14} color={c.primary} style={{ marginRight: 4 }} />
             )}
-            <Text style={styles.cardTranslateBtnText}>
+            <Text style={[styles.cardTranslateBtnText, { color: c.primary }]}>
               {isTranslating ? "Translating..." : showTranslated ? "Show Original" : "Translate"}
             </Text>
           </TouchableOpacity>
@@ -563,13 +544,13 @@ const PostCard = ({
         >
           <Image
             source={{ uri: imageSource }}
-            style={[styles.coverImage, isDark && { backgroundColor: '#334155' }]}
+            style={[styles.coverImage, { backgroundColor: c.iconTile }]}
             resizeMode="cover"
           />
         </TouchableOpacity>
       ) : null}
 
-      <View style={[styles.cardFooter, isDark && { borderTopColor: '#334155' }]}>
+      <View style={[styles.cardFooter, { borderTopColor: c.borderBlue }]}>
         <View style={styles.actionGroup}>
           <TouchableOpacity
             style={styles.actionItem}
@@ -579,16 +560,16 @@ const PostCard = ({
             <Ionicons
               name={isLiked ? 'heart' : 'heart-outline'}
               size={22}
-              color={isLiked ? '#FF6584' : (isDark ? '#94a3b8' : '#6B7280')}
+              color={isLiked ? c.danger : c.textMuted}
             />
-            <Text style={[styles.actionText, isLiked ? { color: '#FF6584' } : (isDark && { color: '#94a3b8' })]}>
+            <Text style={[styles.actionText, { color: isLiked ? c.danger : c.textMuted }]}>
               {item.likes ?? 0}
             </Text>
           </TouchableOpacity>
 
           <View style={styles.actionItem}>
-            <Ionicons name="chatbubble-outline" size={20} color={isDark ? '#94a3b8' : '#6B7280'} />
-            <Text style={[styles.actionText, isDark && { color: '#94a3b8' }]}>{commentCount}</Text>
+            <Ionicons name="chatbubble-outline" size={20} color={c.textMuted} />
+            <Text style={[styles.actionText, { color: c.textMuted }]}>{commentCount}</Text>
           </View>
         </View>
 
@@ -596,12 +577,12 @@ const PostCard = ({
           onPress={() => onShare(item)}
           style={styles.shareIconBtn}
           hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
-          className="flex-row items-center space-x-1"
         >
-          <Ionicons name="share-social-outline" size={20} color={isDark ? '#38bdf8' : '#6C63FF'} />
-          <Text style={[styles.shareText, isDark && { color: '#38bdf8' }]}>{item.shares || 0}</Text>
+          <Ionicons name="share-social-outline" size={20} color={c.textMuted} />
+          <Text style={[styles.shareText, { color: c.textMuted }]}>{item.shares || 0}</Text>
         </TouchableOpacity>
       </View>
+      </GlassCard>
     </TouchableOpacity>
   );
 };
@@ -611,20 +592,20 @@ const EmptyState = ({ activeCategory, onReset, onRefresh }: { activeCategory: st
   return (
     <View style={styles.emptyContainer}>
       <Text style={styles.emptyIcon}>{activeCategory === 'All' ? '📚' : '🔍'}</Text>
-      <Text style={[styles.emptyTitle, isDark && { color: '#f8fafc' }]}>
+      <Text style={[styles.emptyTitle, isDark && { color: darkColors.text }]}>
         {activeCategory === 'All' ? 'No posts yet' : `No "${activeCategory}" posts`}
       </Text>
-      <Text style={[styles.emptySubtitle, isDark && { color: '#94a3b8' }]}>
+      <Text style={[styles.emptySubtitle, isDark && { color: darkColors.textMuted }]}>
         {activeCategory === 'All'
           ? 'Be the first to share something!'
           : 'No posts in this category yet.'}
       </Text>
       {activeCategory !== 'All' && (
-        <TouchableOpacity style={[styles.retryButton, { backgroundColor: '#6C63FF', marginBottom: 12 }]} onPress={onReset}>
+        <TouchableOpacity style={[styles.retryButton, { marginBottom: 12 }]} onPress={onReset}>
           <Text style={styles.retryButtonText}>View All Posts</Text>
         </TouchableOpacity>
       )}
-      <TouchableOpacity style={[styles.retryButton, isDark && { backgroundColor: '#0f766e' }]} onPress={onRefresh}>
+      <TouchableOpacity style={styles.retryButton} onPress={onRefresh}>
         <Text style={styles.retryButtonText}>Refresh</Text>
       </TouchableOpacity>
     </View>
@@ -634,11 +615,11 @@ const EmptyState = ({ activeCategory, onReset, onRefresh }: { activeCategory: st
 const ErrorState = ({ onRetry }: { onRetry: () => void }) => {
   const { isDark } = useTheme();
   return (
-    <View style={[styles.centerContainer, isDark && { backgroundColor: '#0f172a' }]}>
+    <View style={[styles.centerContainer, isDark && { backgroundColor: darkColors.background }]}>
       <Text style={styles.emptyIcon}>😥</Text>
-      <Text style={[styles.emptyTitle, isDark && { color: '#f8fafc' }]}>Something went wrong</Text>
-      <Text style={[styles.emptySubtitle, isDark && { color: '#94a3b8' }]}>Couldn't load posts. Please try again.</Text>
-      <TouchableOpacity style={[styles.retryButton, isDark && { backgroundColor: '#0f766e' }]} onPress={onRetry}>
+      <Text style={[styles.emptyTitle, isDark && { color: darkColors.text }]}>Something went wrong</Text>
+      <Text style={[styles.emptySubtitle, isDark && { color: darkColors.textMuted }]}>Couldn't load posts. Please try again.</Text>
+      <TouchableOpacity style={styles.retryButton} onPress={onRetry}>
         <Text style={styles.retryButtonText}>Retry</Text>
       </TouchableOpacity>
     </View>
@@ -794,11 +775,22 @@ const Home = () => {
 
   const showSkeleton = isLoading && allPosts.length === 0;
 
+  const c = isDark ? darkColors : colors;
+
   return (
-    <View style={[styles.screen, isDark && { backgroundColor: '#0f172a' }]}>
+    <View style={[styles.screen, { backgroundColor: c.background }]}>
       <StatusBar
         barStyle={isDark ? 'light-content' : 'dark-content'}
-        backgroundColor={isDark ? '#0f172a' : '#F7F7FB'}
+        backgroundColor={c.background}
+      />
+      {/* Soft ambient blobs behind the feed */}
+      <View
+        pointerEvents="none"
+        style={[styles.blob, styles.blobTop, { backgroundColor: c.blobBlue }]}
+      />
+      <View
+        pointerEvents="none"
+        style={[styles.blob, styles.blobMid, { backgroundColor: c.blobSky }]}
       />
       {/* Measure TobNav height dynamically so the absolute filter bar sits exactly below it */}
       <View
@@ -838,8 +830,8 @@ const Home = () => {
             <RefreshControl
               refreshing={isRefetching}
               onRefresh={refetch}
-              tintColor={isDark ? '#2dd4bf' : '#6C63FF'}
-              colors={[isDark ? '#2dd4bf' : '#6C63FF']}
+              tintColor={c.primary}
+              colors={[c.primary]}
             />
           }
           ListEmptyComponent={
@@ -857,7 +849,7 @@ const Home = () => {
           ListFooterComponent={() =>
             isFetchingNextPage ? (
               <View style={{ paddingVertical: 20 }}>
-                <ActivityIndicator size="small" color={isDark ? '#2dd4bf' : '#6C63FF'} />
+                <ActivityIndicator size="small" color={c.primary} />
               </View>
             ) : null
           }
@@ -890,85 +882,82 @@ export default Home;
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F7F7FB' },
-  listContent: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 32, flexGrow: 1 },
-  separator: { height: 12 },
+  screen: { flex: 1, backgroundColor: colors.background },
+  blob: { position: 'absolute', borderRadius: radius.pill, opacity: 0.45 },
+  blobTop: { width: 230, height: 230, top: 110, right: -80 },
+  blobMid: { width: 200, height: 200, top: 460, left: -95 },
+  // Extra bottom padding so the last card clears the floating tab pill
+  listContent: { paddingHorizontal: spacing.lg, paddingTop: 12, paddingBottom: 118, flexGrow: 1 },
+  separator: { height: 14 },
 
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 16,
-    shadowColor: '#6C63FF',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 3,
-  },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
+  // Glass surface itself comes from GlassCard; this only adds padding
+  card: { padding: spacing.lg },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
   avatar: { width: 38, height: 38, borderRadius: 19, marginRight: 10 },
-  avatarFallback: { backgroundColor: '#6C63FF', justifyContent: 'center', alignItems: 'center' },
+  avatarFallback: { backgroundColor: colors.primary, justifyContent: 'center', alignItems: 'center' },
   avatarInitial: { color: '#fff', fontWeight: '700', fontSize: 16 },
   cardMeta: { flex: 1 },
-  userName: { fontSize: 14, fontWeight: '600', color: '#1A1A2E' },
-  dateText: { fontSize: 12, color: '#999', marginTop: 1 },
-  categoryBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
+  userName: { fontSize: 14, fontWeight: '600', color: colors.text },
+  authorText: { fontSize: 13, fontWeight: '600', color: colors.textMuted, marginBottom: 6 },
+  dateText: { fontSize: 12, color: colors.textFaint, marginTop: 1 },
+  categoryBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
   categoryText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4 },
-  title: { fontSize: 17, fontWeight: '700', color: '#1A1A2E', lineHeight: 23, marginBottom: 6 },
-  body: { fontSize: 14, color: '#555', lineHeight: 20, marginBottom: 10 },
-  coverImage: { width: '100%', height: 180, borderRadius: 10, marginBottom: 12, backgroundColor: '#F0F0F8' },
+  title: { fontSize: 17, fontWeight: '700', color: colors.text, lineHeight: 23, marginBottom: 4 },
+  body: { fontSize: 14, color: colors.textMuted, lineHeight: 20, marginBottom: 10 },
+  coverImage: { width: '100%', height: 190, borderRadius: radius.md, marginBottom: spacing.md, backgroundColor: colors.iconTile },
   cardFooter: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    marginTop: 4, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#F0F0F8', width: '100%',
+    marginTop: 2, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderBlue, width: '100%',
   },
   likeRow: { flexDirection: 'row', alignItems: 'center' },
-  heartIcon: { fontSize: 15, color: '#FF6584', marginRight: 5 },
-  likeCount: { fontSize: 13, color: '#888', fontWeight: '500' },
-  shareIconBtn: { padding: 8 },
+  heartIcon: { fontSize: 15, color: colors.danger, marginRight: 5 },
+  likeCount: { fontSize: 13, color: colors.textMuted, fontWeight: '500' },
+  shareIconBtn: { flexDirection: 'row', alignItems: 'center', padding: 4 },
   shareText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#6B7280',
-    marginLeft: 4,
+    color: colors.textMuted,
+    marginLeft: 6,
   },
   actionGroup: { flexDirection: 'row', alignItems: 'center', gap: 20 },
   actionItem: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 4 },
-  actionText: { fontSize: 14, fontWeight: '600', color: '#6B7280' },
+  actionText: { fontSize: 14, fontWeight: '600', color: colors.textMuted },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   bottomSheet: {
-    backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24,
+    backgroundColor: colors.cardSolid, borderTopLeftRadius: 24, borderTopRightRadius: 24,
     paddingHorizontal: 20, paddingBottom: Platform.OS === 'ios' ? 40 : 24, paddingTop: 12,
   },
-  sheetHandle: { width: 40, height: 5, backgroundColor: '#E0E0E0', borderRadius: 3, alignSelf: 'center', marginBottom: 20 },
-  sheetTitle: { fontSize: 18, fontWeight: '700', color: '#1A1A2E', marginBottom: 20, textAlign: 'center' },
+  sheetHandle: { width: 40, height: 5, backgroundColor: colors.borderBlue, borderRadius: 3, alignSelf: 'center', marginBottom: 20 },
+  sheetTitle: { fontSize: 18, fontWeight: '700', color: colors.text, marginBottom: 20, textAlign: 'center' },
   sheetOptions: { marginBottom: 16 },
-  sheetOptionList: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F0F0F8' },
+  sheetOptionList: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.borderBlue },
   optionIconCircle: { width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginRight: 16 },
-  optionLabelList: { flex: 1, fontSize: 15, color: '#1A1A2E', fontWeight: '500' },
-  cancelButton: { marginTop: 8, backgroundColor: '#F7F7FB', paddingVertical: 14, borderRadius: 12, alignItems: 'center' },
-  cancelButtonText: { fontSize: 15, fontWeight: '600', color: '#FF6584' },
-  centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F7F7FB', padding: 24 },
+  optionLabelList: { flex: 1, fontSize: 15, color: colors.text, fontWeight: '500' },
+  cancelButton: { marginTop: 8, backgroundColor: colors.background, paddingVertical: 14, borderRadius: radius.md, alignItems: 'center' },
+  cancelButtonText: { fontSize: 15, fontWeight: '600', color: colors.danger },
+  centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background, padding: 24 },
   emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 80, padding: 24 },
   emptyIcon: { fontSize: 52, marginBottom: 16 },
-  emptyTitle: { fontSize: 20, fontWeight: '700', color: '#1A1A2E', marginBottom: 6 },
-  emptySubtitle: { fontSize: 14, color: '#888', textAlign: 'center', marginBottom: 24 },
-  loadingText: { marginTop: 12, fontSize: 14, color: '#888' },
-  retryButton: { backgroundColor: '#6C63FF', paddingHorizontal: 28, paddingVertical: 12, borderRadius: 24 },
+  emptyTitle: { fontSize: 20, fontWeight: '700', color: colors.text, marginBottom: 6 },
+  emptySubtitle: { fontSize: 14, color: colors.textMuted, textAlign: 'center', marginBottom: 24 },
+  loadingText: { marginTop: 12, fontSize: 14, color: colors.textMuted },
+  retryButton: { backgroundColor: colors.primary, paddingHorizontal: 28, paddingVertical: 12, borderRadius: radius.pill },
   retryButtonText: { color: '#fff', fontWeight: '700', fontSize: 15 },
   cardTranslateBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    backgroundColor: '#F3F4F6',
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderRadius: 12,
+    backgroundColor: colors.iconTile,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: colors.borderBlue,
     marginTop: 6,
   },
   cardTranslateBtnText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
-    color: '#6C63FF',
+    color: colors.primary,
   },
 });

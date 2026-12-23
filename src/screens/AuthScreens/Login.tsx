@@ -18,14 +18,16 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ButtonLoader } from '../../components/common';
+import GlassCard from '../../components/ui/GlassCard';
 import { useAuth } from '../../hooks/useAuth';
-import { useTheme } from '../../contexts/ThemeContext';
 import { countries, Country } from '../../utils/countries';
+import { colors, radius, spacing, shadow } from '../../theme/colors';
 
+// Direction B login: ambient light-blue circles behind a glass form card.
+// Style/layout only — auth, navigation and element order are unchanged.
 const Login = () => {
   const navigation = useNavigation();
   const { loginUser } = useAuth();
-  const { isDark } = useTheme();
 
   const [loginMode, setLoginMode] = useState<'phone' | 'email'>('phone');
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -91,21 +93,9 @@ const Login = () => {
     }
   };
 
-  const bg = isDark ? '#0F172A' : '#FFFFFF';
-  const cardBg = isDark ? '#1E293B' : '#F8FAFC';
-  const border = isDark ? '#334155' : '#E2E8F0';
-  const activeBorder = '#3B82F6';
-  const titleColor = isDark ? '#F8FAFC' : '#0F172A';
-  const subtitleColor = isDark ? '#94A3B8' : '#64748B';
-  const labelColor = isDark ? '#CBD5E1' : '#334155';
-  const inputColor = isDark ? '#F1F5F9' : '#1E293B';
-  const iconColor = isDark ? '#64748B' : '#94A3B8';
-  const activeIconColor = '#3B82F6';
-  const tabBg = isDark ? '#1E293B' : '#F1F5F9';
-
   const renderCountryItem = ({ item }: { item: Country }) => (
     <TouchableOpacity
-      style={[styles.countryItem, { borderBottomColor: border }]}
+      style={styles.countryItem}
       onPress={() => {
         setSelectedCountry(item);
         setShowCountryPicker(false);
@@ -113,14 +103,19 @@ const Login = () => {
       }}
     >
       <Text style={styles.countryFlag}>{item.flag}</Text>
-      <Text style={[styles.countryName, { color: titleColor }]}>{item.name}</Text>
-      <Text style={[styles.countryDialCode, { color: subtitleColor }]}>{item.dialCode}</Text>
+      <Text style={styles.countryName}>{item.name}</Text>
+      <Text style={styles.countryDialCode}>{item.dialCode}</Text>
     </TouchableOpacity>
   );
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: bg }]}>
-      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={bg} />
+    <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
+
+      {/* Ambient solid circles, partially off-screen */}
+      <View pointerEvents="none" style={[styles.circle, styles.circleTop]} />
+      <View pointerEvents="none" style={[styles.circle, styles.circleBottom]} />
+
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.keyboardView}>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
@@ -129,55 +124,53 @@ const Login = () => {
         >
           {/* Top Brand Hero Section */}
           <View style={styles.heroSection}>
-            <View style={[styles.logoBadge,]}>
-              <Image source={require('../../assets/logo.png')} style={styles.logo} resizeMode="contain" />
-            </View>
-            <Text style={[styles.title, { color: titleColor }]}>Welcome Back 👋</Text>
-            <Text style={[styles.subtitle, { color: subtitleColor }]}>
+            <Image source={require('../../assets/logo.png')} style={styles.logo} resizeMode="contain" />
+            <Text style={styles.title}>Welcome Back</Text>
+            <Text style={styles.subtitle}>
               Sign in to your account to explore and connect
             </Text>
           </View>
 
-          {/* Segmented Mode Switcher */}
-          <View style={[styles.tabContainer, { backgroundColor: tabBg, borderColor: border }]}>
-            <TouchableOpacity
-              style={[styles.tab, loginMode === 'phone' && styles.activeTab]}
-              onPress={() => setLoginMode('phone')}
-              activeOpacity={0.8}
-              disabled={loading}
-            >
-              <Ionicons
-                name="call-outline"
-                size={18}
-                color={loginMode === 'phone' ? '#FFFFFF' : iconColor}
-              />
-              <Text style={[styles.tabText, { color: loginMode === 'phone' ? '#FFFFFF' : subtitleColor }]}>
-                Phone
-              </Text>
-            </TouchableOpacity>
+          {/* Glass form card */}
+          <GlassCard style={styles.formCard}>
+            {/* Segmented Mode Switcher */}
+            <View style={styles.tabContainer}>
+              <TouchableOpacity
+                style={[styles.tab, loginMode === 'phone' && styles.activeTab]}
+                onPress={() => setLoginMode('phone')}
+                activeOpacity={0.8}
+                disabled={loading}
+              >
+                <Ionicons
+                  name="call-outline"
+                  size={18}
+                  color={loginMode === 'phone' ? '#FFFFFF' : colors.textMuted}
+                />
+                <Text style={[styles.tabText, loginMode === 'phone' && styles.activeTabText]}>
+                  Phone
+                </Text>
+              </TouchableOpacity>
 
-            <TouchableOpacity
-              style={[styles.tab, loginMode === 'email' && styles.activeTab]}
-              onPress={() => setLoginMode('email')}
-              activeOpacity={0.8}
-              disabled={loading}
-            >
-              <Ionicons
-                name="mail-outline"
-                size={18}
-                color={loginMode === 'email' ? '#FFFFFF' : iconColor}
-              />
-              <Text style={[styles.tabText, { color: loginMode === 'email' ? '#FFFFFF' : subtitleColor }]}>
-                Email
-              </Text>
-            </TouchableOpacity>
-          </View>
+              <TouchableOpacity
+                style={[styles.tab, loginMode === 'email' && styles.activeTab]}
+                onPress={() => setLoginMode('email')}
+                activeOpacity={0.8}
+                disabled={loading}
+              >
+                <Ionicons
+                  name="mail-outline"
+                  size={18}
+                  color={loginMode === 'email' ? '#FFFFFF' : colors.textMuted}
+                />
+                <Text style={[styles.tabText, loginMode === 'email' && styles.activeTabText]}>
+                  Email
+                </Text>
+              </TouchableOpacity>
+            </View>
 
-          {/* Form Card */}
-          <View style={styles.formContainer}>
             {/* Phone or Email Input */}
             <View style={styles.inputContainer}>
-              <Text style={[styles.label, { color: labelColor }]}>
+              <Text style={styles.label}>
                 {loginMode === 'phone' ? 'Phone Number' : 'Email Address'}
               </Text>
 
@@ -185,24 +178,21 @@ const Login = () => {
                 <View
                   style={[
                     styles.inputWrapper,
-                    {
-                      backgroundColor: cardBg,
-                      borderColor: focusedField === 'identifier' ? activeBorder : border,
-                    },
+                    focusedField === 'identifier' && styles.inputWrapperFocused,
                   ]}
                 >
                   <TouchableOpacity
-                    style={[styles.countrySelector, { borderRightColor: border }]}
+                    style={styles.countrySelector}
                     onPress={() => setShowCountryPicker(true)}
                   >
-                    <Text style={{ fontSize: 18 }}>{selectedCountry.flag}</Text>
-                    <Text style={[styles.countryDialText, { color: inputColor }]}>{selectedCountry.dialCode}</Text>
-                    <Ionicons name="chevron-down" size={14} color={iconColor} style={{ marginLeft: 2 }} />
+                    <Text style={styles.countryFlagSmall}>{selectedCountry.flag}</Text>
+                    <Text style={styles.countryDialText}>{selectedCountry.dialCode}</Text>
+                    <Ionicons name="chevron-down" size={14} color={colors.textFaint} />
                   </TouchableOpacity>
                   <TextInput
-                    style={[styles.input, { color: inputColor }]}
+                    style={styles.input}
                     placeholder="Enter phone number"
-                    placeholderTextColor={isDark ? '#475569' : '#94A3B8'}
+                    placeholderTextColor={colors.textFaint}
                     value={phoneNumber}
                     onChangeText={setPhoneNumber}
                     keyboardType="phone-pad"
@@ -216,22 +206,19 @@ const Login = () => {
                 <View
                   style={[
                     styles.inputWrapper,
-                    {
-                      backgroundColor: cardBg,
-                      borderColor: focusedField === 'identifier' ? activeBorder : border,
-                      paddingLeft: 14,
-                    },
+                    styles.inputWrapperPadded,
+                    focusedField === 'identifier' && styles.inputWrapperFocused,
                   ]}
                 >
                   <Ionicons
                     name="mail-outline"
                     size={20}
-                    color={focusedField === 'identifier' ? activeIconColor : iconColor}
+                    color={focusedField === 'identifier' ? colors.sky : colors.textFaint}
                   />
                   <TextInput
-                    style={[styles.input, { color: inputColor, marginLeft: 10 }]}
+                    style={[styles.input, styles.inputWithIcon]}
                     placeholder="Enter your email address"
-                    placeholderTextColor={isDark ? '#475569' : '#94A3B8'}
+                    placeholderTextColor={colors.textFaint}
                     value={email}
                     onChangeText={setEmail}
                     keyboardType="email-address"
@@ -247,7 +234,7 @@ const Login = () => {
             {/* Password Input */}
             <View style={styles.inputContainer}>
               <View style={styles.passwordHeaderRow}>
-                <Text style={[styles.label, { color: labelColor }]}>Password</Text>
+                <Text style={styles.label}>Password</Text>
                 <TouchableOpacity
                   onPress={() => navigation.navigate('ForgotPassword' as never)}
                   disabled={loading}
@@ -259,22 +246,19 @@ const Login = () => {
               <View
                 style={[
                   styles.inputWrapper,
-                  {
-                    backgroundColor: cardBg,
-                    borderColor: focusedField === 'password' ? activeBorder : border,
-                    paddingLeft: 14,
-                  },
+                  styles.inputWrapperPadded,
+                  focusedField === 'password' && styles.inputWrapperFocused,
                 ]}
               >
                 <Ionicons
                   name="lock-closed-outline"
                   size={20}
-                  color={focusedField === 'password' ? activeIconColor : iconColor}
+                  color={focusedField === 'password' ? colors.sky : colors.textFaint}
                 />
                 <TextInput
-                  style={[styles.input, { color: inputColor, marginLeft: 10 }]}
+                  style={[styles.input, styles.inputWithIcon]}
                   placeholder="Enter your password"
-                  placeholderTextColor={isDark ? '#475569' : '#94A3B8'}
+                  placeholderTextColor={colors.textFaint}
                   value={password}
                   onChangeText={setPassword}
                   secureTextEntry={!showPassword}
@@ -291,7 +275,7 @@ const Login = () => {
                   <Ionicons
                     name={showPassword ? 'eye-outline' : 'eye-off-outline'}
                     size={20}
-                    color={iconColor}
+                    color={colors.textFaint}
                   />
                 </TouchableOpacity>
               </View>
@@ -309,64 +293,61 @@ const Login = () => {
               ) : (
                 <View style={styles.buttonContent}>
                   <Text style={styles.loginButtonText}>Sign In</Text>
-                  <Ionicons name="arrow-forward" size={18} color="#FFFFFF" style={{ marginLeft: 6 }} />
+                  <Ionicons name="arrow-forward" size={18} color="#FFFFFF" style={styles.buttonIcon} />
                 </View>
               )}
             </TouchableOpacity>
 
-            {/* Elegant Divider */}
+            {/* Divider */}
             <View style={styles.dividerContainer}>
-              <View style={[styles.divider, { backgroundColor: border }]} />
-              <Text style={[styles.dividerText, { color: subtitleColor }]}>OR</Text>
-              <View style={[styles.divider, { backgroundColor: border }]} />
+              <View style={styles.divider} />
+              <Text style={styles.dividerText}>OR</Text>
+              <View style={styles.divider} />
             </View>
 
             {/* Create Account Action */}
             <TouchableOpacity
-              style={[
-                styles.createAccountButton,
-                { backgroundColor: cardBg, borderColor: isDark ? '#334155' : '#CBD5E1' },
-              ]}
+              style={styles.createAccountButton}
               onPress={() => navigation.navigate('Step1Name' as never)}
               activeOpacity={0.8}
               disabled={loading}
             >
-              <Ionicons name="person-add-outline" size={18} color="#3B82F6" />
+              <Ionicons name="person-add-outline" size={18} color={colors.primary} />
               <Text style={styles.createAccountText}>Create New Account</Text>
             </TouchableOpacity>
-          </View>
+          </GlassCard>
         </ScrollView>
 
-        {/* Enhanced Country Picker Modal with Search */}
+        {/* Country Picker Modal with Search */}
         <Modal visible={showCountryPicker} animationType="slide" transparent={true}>
           <View style={styles.modalOverlay}>
-            <View style={[styles.modalContent, { backgroundColor: bg }]}>
+            <View style={styles.modalContent}>
               {/* Handle indicator */}
               <View style={styles.modalHandleContainer}>
-                <View style={[styles.modalHandle, { backgroundColor: border }]} />
+                <View style={styles.modalHandle} />
               </View>
 
-              <View style={[styles.modalHeader, { borderBottomColor: border }]}>
-                <Text style={[styles.modalTitle, { color: titleColor }]}>Select Country</Text>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>Select Country</Text>
                 <TouchableOpacity onPress={() => setShowCountryPicker(false)}>
-                  <Ionicons name="close-circle" size={26} color={subtitleColor} />
+                  <Ionicons name="close-circle" size={26} color={colors.textMuted} />
                 </TouchableOpacity>
               </View>
 
               {/* Search Bar inside Modal */}
-              <View style={[styles.searchBox, { backgroundColor: cardBg, borderColor: border }]}>
-                <Ionicons name="search-outline" size={18} color={iconColor} />
+              <View style={styles.searchBox}>
+                <Ionicons name="search-outline" size={18} color={colors.textFaint} />
                 <TextInput
-                  style={[styles.searchInput, { color: inputColor }]}
+                  style={styles.searchInput}
                   placeholder="Search country name or code..."
-                  placeholderTextColor={isDark ? '#475569' : '#94A3B8'}
+                  placeholderTextColor={colors.textFaint}
                   value={countrySearch}
                   onChangeText={setCountrySearch}
                   autoCapitalize="none"
                 />
                 {countrySearch ? (
                   <TouchableOpacity onPress={() => setCountrySearch('')}>
-                    <Ionicons name="close-circle" size={16} color={iconColor} />
+                    <Ionicons name="close-circle" size={16} color={colors.textFaint} />
                   </TouchableOpacity>
                 ) : null}
               </View>
@@ -388,50 +369,74 @@ const Login = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+    overflow: 'hidden',
+  },
+  circle: {
+    position: 'absolute',
+    borderRadius: radius.pill,
+  },
+  circleTop: {
+    width: 300,
+    height: 300,
+    top: -140,
+    right: -110,
+    backgroundColor: colors.blobBlue,
+    opacity: 0.55,
+  },
+  circleBottom: {
+    width: 240,
+    height: 240,
+    bottom: -120,
+    left: -100,
+    backgroundColor: colors.blobSky,
+    opacity: 0.45,
+  },
   keyboardView: { flex: 1 },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
-    paddingHorizontal: 24,
+    paddingHorizontal: spacing.xl,
     paddingTop: 30,
     paddingBottom: 40,
   },
   heroSection: {
     alignItems: 'center',
-    marginBottom: 28,
-  },
-  logoBadge: {
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-    borderRadius: 20,
-    marginBottom: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
+    marginBottom: spacing.xxl,
   },
   logo: {
-    width: 150,
-    height: 55,
+    width: 170,
+    height: 62,
+    marginBottom: spacing.lg,
   },
   title: {
-    fontSize: 28,
+    fontSize: 30,
     fontWeight: '800',
     letterSpacing: -0.5,
-    marginBottom: 6,
+    marginBottom: spacing.sm,
     textAlign: 'center',
+    color: colors.text,
   },
   subtitle: {
     fontSize: 15,
     textAlign: 'center',
     lineHeight: 22,
+    color: colors.textMuted,
+  },
+  formCard: {
+    width: '100%',
+    borderRadius: radius.xl,
+    padding: spacing.xl,
   },
   tabContainer: {
     flexDirection: 'row',
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 4,
-    marginBottom: 26,
-    gap: 4,
+    borderRadius: radius.md,
+    backgroundColor: colors.iconTile,
+    padding: spacing.xs,
+    marginBottom: spacing.xl,
+    gap: spacing.xs,
   },
   tab: {
     flex: 1,
@@ -439,63 +444,80 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 11,
-    borderRadius: 10,
-    gap: 8,
+    borderRadius: radius.sm,
+    gap: spacing.sm,
   },
   activeTab: {
-    backgroundColor: '#3B82F6',
-    shadowColor: '#3B82F6',
-    shadowOffset: { width: 0, height: 4 },
+    backgroundColor: colors.primary,
+    ...shadow.card,
+    shadowColor: colors.primary,
     shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 3,
   },
   tabText: {
     fontSize: 15,
     fontWeight: '600',
+    color: colors.textMuted,
   },
-  formContainer: {
-    width: '100%',
+  activeTabText: {
+    color: '#FFFFFF',
   },
   inputContainer: {
-    marginBottom: 20,
+    marginBottom: spacing.lg,
   },
   label: {
     fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 8,
+    fontWeight: '700',
+    marginBottom: spacing.sm,
+    color: colors.text,
   },
   passwordHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: spacing.sm,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1.5,
-    borderRadius: 14,
+    borderRadius: radius.md,
+    borderColor: colors.borderBlue,
+    backgroundColor: colors.inputBg,
     overflow: 'hidden',
     height: 56,
+  },
+  inputWrapperPadded: {
+    paddingLeft: 14,
+  },
+  inputWrapperFocused: {
+    borderColor: colors.sky,
   },
   countrySelector: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
+    paddingHorizontal: spacing.md,
     height: '100%',
     borderRightWidth: 1,
-    gap: 6,
+    borderRightColor: colors.borderBlue,
+    gap: spacing.xs + 2,
+  },
+  countryFlagSmall: {
+    fontSize: 18,
   },
   countryDialText: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '700',
+    color: colors.text,
   },
   input: {
     flex: 1,
     height: '100%',
-    paddingHorizontal: 12,
+    paddingHorizontal: spacing.md,
     fontSize: 16,
+    color: colors.text,
+  },
+  inputWithIcon: {
+    marginLeft: spacing.sm,
   },
   eyeIcon: {
     paddingHorizontal: 14,
@@ -503,18 +525,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   loginButton: {
-    backgroundColor: '#3B82F6',
-    height: 54,
-    borderRadius: 14,
+    backgroundColor: colors.primary,
+    height: 56,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 10,
-    marginBottom: 20,
-    shadowColor: '#3B82F6',
-    shadowOffset: { width: 0, height: 6 },
+    marginTop: spacing.xs,
+    marginBottom: spacing.lg,
+    ...shadow.floating,
+    shadowColor: colors.primary,
     shadowOpacity: 0.35,
-    shadowRadius: 10,
-    elevation: 5,
   },
   loginButtonDisabled: {
     opacity: 0.65,
@@ -524,6 +544,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  buttonIcon: {
+    marginLeft: 6,
+  },
   loginButtonText: {
     color: '#FFFFFF',
     fontSize: 16,
@@ -532,93 +555,106 @@ const styles = StyleSheet.create({
   },
   forgotPasswordText: {
     fontSize: 13,
-    color: '#3B82F6',
+    color: colors.primary,
     fontWeight: '600',
   },
   dividerContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: spacing.lg,
   },
   divider: {
     flex: 1,
     height: 1,
+    backgroundColor: colors.borderBlue,
   },
   dividerText: {
     marginHorizontal: 14,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
+    letterSpacing: 1,
+    color: colors.textFaint,
   },
   createAccountButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
-    height: 52,
-    borderRadius: 14,
-    gap: 8,
+    borderColor: colors.borderBlue,
+    backgroundColor: colors.chip,
+    height: 54,
+    borderRadius: radius.md,
+    gap: spacing.sm,
   },
   createAccountText: {
-    color: '#3B82F6',
+    color: colors.primary,
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.55)',
+    backgroundColor: 'rgba(15,27,45,0.45)',
     justifyContent: 'flex-end',
   },
   modalContent: {
     height: '75%',
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
+    borderTopLeftRadius: radius.xl + 4,
+    borderTopRightRadius: radius.xl + 4,
+    backgroundColor: colors.cardSolid,
   },
   modalHandleContainer: {
     alignItems: 'center',
     paddingTop: 10,
-    paddingBottom: 4,
+    paddingBottom: spacing.xs,
   },
   modalHandle: {
     width: 38,
     height: 5,
     borderRadius: 3,
+    backgroundColor: colors.borderBlue,
   },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: spacing.xl,
     paddingVertical: 14,
     borderBottomWidth: 1,
+    borderBottomColor: colors.borderBlue,
   },
   modalTitle: {
     fontSize: 19,
     fontWeight: '700',
+    color: colors.text,
   },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginHorizontal: 20,
-    marginVertical: 12,
+    marginHorizontal: spacing.xl,
+    marginVertical: spacing.md,
     paddingHorizontal: 14,
     height: 46,
-    borderRadius: 12,
+    borderRadius: radius.md,
     borderWidth: 1,
+    borderColor: colors.borderBlue,
+    backgroundColor: colors.inputBg,
     gap: 10,
   },
   searchInput: {
     flex: 1,
     fontSize: 14,
     height: '100%',
+    color: colors.text,
   },
   countryList: {
-    paddingHorizontal: 20,
+    paddingHorizontal: spacing.xl,
   },
   countryItem: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 15,
     borderBottomWidth: 1,
+    borderBottomColor: colors.borderBlue,
   },
   countryFlag: {
     fontSize: 24,
@@ -628,10 +664,12 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     fontWeight: '500',
+    color: colors.text,
   },
   countryDialCode: {
     fontSize: 15,
     fontWeight: '600',
+    color: colors.textMuted,
   },
 });
 

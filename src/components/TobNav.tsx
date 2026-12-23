@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   View,
   Text,
@@ -6,12 +6,11 @@ import {
   Image,
   StatusBar,
   Linking,
-  Alert,
   Platform,
+  StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, DrawerActions } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import StoreIcon from '../icons/StoreIcon';
 import LearningIcon from '../icons/LearningIcon';
 import FileIcon from '../icons/FileIcon';
@@ -25,7 +24,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { useTheme } from '../contexts/ThemeContext';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import Toast from 'react-native-toast-message';
+import GlassCard from './ui/GlassCard';
+import { colors, darkColors, radius, shadow, spacing } from '../theme';
 
 const TopNav = () => {
   const navigation = useNavigation<any>();
@@ -33,54 +33,58 @@ const TopNav = () => {
   const { unreadCount } = useSocket();
   const { isDark } = useTheme();
 
-  const iconColor = isDark ? '#94A3B8' : '#4B5563'; // slate-400 : slate-600
+  const c = isDark ? darkColors : colors;
+  const iconColor = c.text;
+
+  const circleButton = [
+    styles.circleButton,
+    { backgroundColor: c.card, borderColor: c.borderBlue },
+  ];
+  const tile = [styles.tile, { backgroundColor: c.iconTile }];
 
   return (
-    <SafeAreaView edges={['top']} className="bg-white dark:bg-slate-900 transition-colors duration-200">
+    <SafeAreaView edges={['top']} style={{ backgroundColor: c.background }}>
       <StatusBar
-        barStyle={isDark ? "light-content" : "dark-content"}
-        backgroundColor={isDark ? "#0f172a" : "#FFFFFF"}
+        barStyle={isDark ? 'light-content' : 'dark-content'}
+        backgroundColor={c.background}
       />
 
       {/* Main Header */}
-      <View className="bg-white dark:bg-slate-900 border-b border-gray-200 dark:border-slate-800">
-        <View className="flex-row items-center justify-between px-3 py-2.5">
+      <View style={{ backgroundColor: c.background }}>
+        <View style={styles.headerRow}>
           <TouchableOpacity
             onPress={() => navigation.navigate('Home', { screen: 'HomeScreen' })}
-            className="flex-1"
+            style={styles.logoTouch}
             activeOpacity={0.7}
           >
             <Image
               source={logo}
-              className="w-40 h-14"
+              style={[styles.logo, isDark && { tintColor: c.text }]}
               resizeMode="contain"
-              style={isDark ? { tintColor: '#F8FAFC' } : undefined}
             />
           </TouchableOpacity>
-          <View className="flex-row items-center gap-4 ml-3">
-
-
+          <View style={styles.headerActions}>
             {/* Community Button */}
             <TouchableOpacity
-              className="w-10 h-10 items-center justify-center rounded-full active:bg-slate-100 dark:active:bg-slate-800"
+              style={circleButton}
               onPress={() => navigation.navigate('Home', { screen: 'Communities' })}
               activeOpacity={0.7}
             >
-              <CommunityIcon size={36} color={iconColor} />
+              <CommunityIcon size={24} color={iconColor} />
             </TouchableOpacity>
 
             {/* FlyBot AI Button */}
             <TouchableOpacity
-              className="w-10 h-10 items-center justify-center rounded-full active:bg-indigo-100 dark:active:bg-slate-800"
+              style={circleButton}
               onPress={() => navigation.navigate('Home', { screen: 'AiAssistant' })}
               activeOpacity={0.7}
             >
-              <Ionicons name="sparkles" size={24} color="#6366f1" />
+              <Ionicons name="sparkles" size={21} color={c.primary} />
             </TouchableOpacity>
 
             {/* Messages with Badge */}
             <TouchableOpacity
-              className="w-10 h-10 items-center justify-center relative rounded-full active:bg-slate-100 dark:active:bg-slate-800"
+              style={circleButton}
               onPress={async () => {
                 const appUrl = 'flyconnect://';
                 try {
@@ -113,10 +117,15 @@ const TopNav = () => {
               }}
               activeOpacity={0.7}
             >
-              <MessageIcon size={36} color={iconColor} />
+              <MessageIcon size={24} color={iconColor} />
               {unreadCount > 0 && (
-                <View className="absolute -top-1 -right-1 bg-red-500 rounded-full min-w-[18px] h-[18px] items-center justify-center px-1 border-2 border-white dark:border-slate-900">
-                  <Text className="text-white text-[10px] font-bold">
+                <View
+                  style={[
+                    styles.badge,
+                    { backgroundColor: c.danger, borderColor: c.background },
+                  ]}
+                >
+                  <Text style={styles.badgeText}>
                     {unreadCount > 99 ? '99+' : unreadCount}
                   </Text>
                 </View>
@@ -128,82 +137,192 @@ const TopNav = () => {
               <TouchableOpacity
                 onPress={() => navigation.navigate('Home', { screen: 'Profile' })}
                 activeOpacity={0.7}
-                className="w-11 h-11 rounded-full border-2 border-teal-200 dark:border-teal-900 overflow-hidden"
+                style={[styles.avatar, { borderColor: c.sky }]}
               >
                 <Image
                   source={{ uri: user.profileImage }}
-                  className="w-full h-full"
+                  style={styles.avatarImage}
                   resizeMode="cover"
                 />
               </TouchableOpacity>
             ) : (
               <TouchableOpacity
                 onPress={() => navigation.navigate('Login')}
-                className="bg-teal-600 dark:bg-teal-500 px-4 py-1.5 rounded-full shadow-sm"
+                style={[styles.loginButton, { backgroundColor: c.primary }]}
                 activeOpacity={0.7}
               >
-                <Text className="text-white text-xs font-semibold uppercase tracking-wider">Login</Text>
+                <Text style={styles.loginText}>Login</Text>
               </TouchableOpacity>
             )}
           </View>
         </View>
 
-        <View className="py-2">
-          <View className="flex-row items-center justify-around px-1">
+        {/* Shortcut strip */}
+        <GlassCard
+          style={[
+            styles.shortcutStrip,
+            isDark && { backgroundColor: c.card, borderColor: c.border },
+          ]}
+        >
+          <View style={styles.tileWrap}>
             <TouchableOpacity
               onPress={() => {
                 navigation.getParent()?.dispatch(DrawerActions.openDrawer());
               }}
-              className="items-center w-12 h-12 justify-center rounded-xl active:bg-slate-100 dark:active:bg-slate-800"
+              style={[styles.tile, { backgroundColor: c.primary }]}
               activeOpacity={0.7}
             >
-              <MenuIcon size={32} color={iconColor} />
+              <MenuIcon size={24} color="#FFFFFF" />
             </TouchableOpacity>
+            <View style={[styles.activeDot, { backgroundColor: c.sky }]} />
+          </View>
 
+          <View style={styles.tileWrap}>
             <TouchableOpacity
               onPress={() => navigation.navigate('Home', { screen: 'Marketplace' })}
-              className="items-center w-12 h-12 justify-center rounded-xl active:bg-slate-100 dark:active:bg-slate-800"
+              style={tile}
               activeOpacity={0.7}
             >
-              <StoreIcon size={32} color={iconColor} />
+              <StoreIcon size={24} color={iconColor} />
             </TouchableOpacity>
+            <View style={styles.dotSpacer} />
+          </View>
 
+          <View style={styles.tileWrap}>
             <TouchableOpacity
               onPress={() => navigation.navigate('Home', { screen: 'ELearning' })}
-              className="items-center w-12 h-12 justify-center rounded-xl active:bg-slate-100 dark:active:bg-slate-800"
+              style={tile}
               activeOpacity={0.7}
             >
-              <LearningIcon size={34} color={iconColor} />
+              <LearningIcon size={26} color={iconColor} />
             </TouchableOpacity>
+            <View style={styles.dotSpacer} />
+          </View>
 
+          <View style={styles.tileWrap}>
             <TouchableOpacity
               onPress={() => navigation.navigate('Home', { screen: 'PdfStack' })}
-              className="items-center w-12 h-12 justify-center rounded-xl active:bg-slate-100 dark:active:bg-slate-800"
+              style={tile}
               activeOpacity={0.7}
             >
-              <FileIcon size={28} color={iconColor} />
+              <FileIcon size={22} color={iconColor} />
             </TouchableOpacity>
+            <View style={styles.dotSpacer} />
+          </View>
 
+          <View style={styles.tileWrap}>
             <TouchableOpacity
               onPress={() => navigation.navigate('Home', { screen: 'Library' })}
-              className="items-center w-12 h-12 justify-center rounded-xl active:bg-slate-100 dark:active:bg-slate-800"
+              style={tile}
               activeOpacity={0.7}
             >
-              <WalletIcon size={32} color={iconColor} />
+              <WalletIcon size={24} color={iconColor} />
             </TouchableOpacity>
+            <View style={styles.dotSpacer} />
+          </View>
 
+          <View style={styles.tileWrap}>
             <TouchableOpacity
               onPress={() => navigation.navigate('Home', { screen: 'Channels' })}
-              className="items-center w-12 h-12 justify-center rounded-xl active:bg-slate-100 dark:active:bg-slate-800"
+              style={tile}
               activeOpacity={0.7}
             >
-              <ChannelIcon size={32} color={iconColor} />
+              <ChannelIcon size={24} color={iconColor} />
             </TouchableOpacity>
+            <View style={styles.dotSpacer} />
           </View>
-        </View>
+        </GlassCard>
       </View>
     </SafeAreaView>
   );
 };
 
 export default TopNav;
+
+const styles = StyleSheet.create({
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
+  },
+  logoTouch: { flexShrink: 1 },
+  logo: { width: 126, height: 42 },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginLeft: spacing.sm,
+  },
+  circleButton: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadow.card,
+  },
+  badge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 18,
+    height: 18,
+    borderRadius: radius.pill,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  badgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
+  avatar: {
+    width: 42,
+    height: 42,
+    borderRadius: radius.pill,
+    borderWidth: 2,
+    overflow: 'hidden',
+  },
+  avatarImage: { width: '100%', height: '100%' },
+  loginButton: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.pill,
+    ...shadow.card,
+  },
+  loginText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+  },
+  shortcutStrip: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
+    borderRadius: radius.xl,
+  },
+  tileWrap: { alignItems: 'center' },
+  tile: {
+    width: 46,
+    height: 46,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  activeDot: {
+    width: 5,
+    height: 5,
+    borderRadius: radius.pill,
+    marginTop: 5,
+  },
+  dotSpacer: { width: 5, height: 5, marginTop: 5 },
+});
