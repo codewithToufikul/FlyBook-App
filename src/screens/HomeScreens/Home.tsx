@@ -29,7 +29,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import Toast from 'react-native-toast-message';
 import { countryToLanguage } from '../../utils/countryToLanguage';
 import GlassCard from '../../components/ui/GlassCard';
-import { colors, darkColors, radius, spacing } from '../../theme';
+import { colors, darkColors, layout, radius, spacing } from '../../theme';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -887,7 +887,7 @@ const styles = StyleSheet.create({
   blobTop: { width: 230, height: 230, top: 110, right: -80 },
   blobMid: { width: 200, height: 200, top: 460, left: -95 },
   // Extra bottom padding so the last card clears the floating tab pill
-  listContent: { paddingHorizontal: spacing.lg, paddingTop: 12, paddingBottom: 118, flexGrow: 1 },
+  listContent: { paddingHorizontal: spacing.lg, paddingTop: 12, paddingBottom: layout.tabBarClearance + 6, flexGrow: 1 },
   separator: { height: 14 },
 
   // Glass surface itself comes from GlassCard; this only adds padding

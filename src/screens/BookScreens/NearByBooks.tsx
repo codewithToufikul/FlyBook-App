@@ -401,7 +401,7 @@ const styles = StyleSheet.create({
     },
     listContainer: {
         padding: 16,
-        paddingBottom: 40,
+        paddingBottom: 112, // clear floating tab bar
         flexGrow: 1,
     },
     centerContainer: {

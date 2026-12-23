@@ -29,7 +29,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTheme } from '../../contexts/ThemeContext';
 import VideoPlayer from '../../components/VideoPlayer';
 import { openPdfLink } from '../../utils/openLink';
-import { colors, radius, spacing, shadow } from '../../theme';
+import { colors, layout, radius, spacing, shadow } from '../../theme';
 import GlassCard from '../../components/ui/GlassCard';
 
 const { width } = Dimensions.get('window');
@@ -515,6 +515,7 @@ const Profile = () => {
           />
         }
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: layout.tabBarClearance }}
       >
         {/* Cover — light-blue solid shapes (Direction B); the user's own
             cover photo still shows when one is set */}

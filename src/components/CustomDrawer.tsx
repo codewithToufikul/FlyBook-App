@@ -275,15 +275,8 @@ export default function CustomDrawer(props: any) {
           </View>
         ))}
 
-        {/* App Version & Branding */}
-        <View style={styles.versionWrap}>
-          <Text style={styles.versionText}>FlyBook v1.0.0</Text>
-          <Text style={[styles.versionText, styles.versionSub]}>Your Social Learning Platform</Text>
-        </View>
-      </DrawerContentScrollView>
-
-      {/* Logout — red-tint card */}
-      <View style={styles.logoutWrap}>
+        {/* Logout — red-tint card, in scroll flow so it never covers menu items */}
+        <View style={styles.logoutWrap}>
         <Pressable
           onPress={handleLogout}
           disabled={loggingOut}
@@ -300,6 +293,14 @@ export default function CustomDrawer(props: any) {
           )}
         </Pressable>
       </View>
+
+        {/* App Version & Branding */}
+        <View style={styles.versionWrap}>
+          <Text style={styles.versionText}>FlyBook v1.0.0</Text>
+          <Text style={[styles.versionText, styles.versionSub]}>Your Social Learning Platform</Text>
+        </View>
+      </DrawerContentScrollView>
+
     </View>
   );
 }
@@ -314,6 +315,7 @@ function DrawerItem({
   active,
   isLast,
 }: {
+  key?: React.Key;
   label: string;
   Icon: any;
   onPress: () => void;
@@ -507,7 +509,7 @@ const styles = StyleSheet.create({
   },
   logoutWrap: {
     paddingHorizontal: spacing.lg,
-    paddingBottom: 32,
+    paddingBottom: spacing.lg,
     paddingTop: spacing.sm,
   },
   logoutBtn: {

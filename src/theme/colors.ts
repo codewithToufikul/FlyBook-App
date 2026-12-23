@@ -14,7 +14,7 @@ export const palette = {
 export const lightColors = {
   ...palette,
   background: '#F6F9FF',
-  card: 'rgba(255,255,255,0.68)',
+  card: 'rgba(255,255,255,0.82)',
   cardSolid: '#FFFFFF',
   border: 'rgba(255,255,255,0.72)',
   borderBlue: 'rgba(20,80,180,0.14)',
@@ -57,13 +57,21 @@ export const colors: ThemeColors = lightColors;
 export const radius = { sm: 10, md: 14, lg: 18, xl: 22, pill: 999 };
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24 };
 
+// Floating tab bar: 66px bar + 12px bottom gap + safe-area inset.
+// Tab screens add this much bottom padding so the last item can scroll
+// clear of the pill instead of hiding underneath it.
+export const layout = { tabBarClearance: 112 };
+
 export const shadow = {
+  // No Android elevation here: elevation + a translucent background makes
+  // Android draw an opaque white rectangle inside the card (the "double
+  // card" seen on device). iOS shadow props are safe and stay.
   card: {
     shadowColor: '#1450B4',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.08,
     shadowRadius: 16,
-    elevation: 3,
+    elevation: 0,
   },
   floating: {
     shadowColor: '#0F1B2D',

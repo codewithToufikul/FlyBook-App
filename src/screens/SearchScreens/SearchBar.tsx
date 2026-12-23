@@ -280,7 +280,7 @@ const SearchBar = () => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  scrollContent: { paddingBottom: 20 },
+  scrollContent: { paddingBottom: 112 },
 
   recentHeader: {
     flexDirection: 'row',

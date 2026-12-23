@@ -487,6 +487,7 @@ export default function NotificationScreen() {
                     data={notifications}
                     renderItem={renderItem}
                     keyExtractor={item => item._id}
+                    contentContainerStyle={{ paddingBottom: 112 }}
                     refreshControl={
                         <RefreshControl
                             refreshing={refreshing}

@@ -670,7 +670,7 @@ const OpinionHome = () => {
                 data={allPosts}
                 keyExtractor={item => item._id}
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={{ paddingTop: 8, paddingBottom: 40 }}
+                contentContainerStyle={{ paddingTop: 8, paddingBottom: 112 }}
                 refreshControl={
                     <RefreshControl
                         refreshing={isRefetching}
